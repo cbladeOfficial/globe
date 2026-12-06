@@ -73,6 +73,10 @@ export const MenuApp: React.FC = () => {
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape') {
         api.closeContextMenu();
       }
@@ -127,7 +131,6 @@ export const MenuApp: React.FC = () => {
   return (
     <div
       ref={shellRef}
-      key={openKey}
       className="mac-menu-shell"
       role="menu"
       aria-label="Globe Context Menu"
@@ -203,7 +206,7 @@ export const MenuApp: React.FC = () => {
       <div className="mac-menu-section">
         <div className="mac-section-title">
           <Sun size={12} strokeWidth={1.75} className="lucide-icon" />
-          <span>Illumination</span>
+          <span>Lighting</span>
         </div>
         <div className="mac-chip-row">
           {LIGHTING_CHIPS.map((chip) => (
@@ -222,7 +225,7 @@ export const MenuApp: React.FC = () => {
       <div className="mac-menu-section">
         <div className="mac-section-title">
           <Grid2x2 size={12} strokeWidth={1.75} className="lucide-icon" />
-          <span>Tile Pattern</span>
+          <span>Tile Layout</span>
         </div>
         <div className="mac-chip-row">
           {LAYOUT_CHIPS.map((chip) => (
@@ -250,7 +253,7 @@ export const MenuApp: React.FC = () => {
         }}
       >
         <Shuffle size={14} strokeWidth={1.75} className="lucide-icon" />
-        <span className="mac-item-label">Randomize Reference Colors</span>
+        <span className="mac-item-label">Randomize Tile Colors</span>
       </button>
 
       <button
@@ -269,7 +272,7 @@ export const MenuApp: React.FC = () => {
       >
         <Palette size={14} strokeWidth={1.75} className="lucide-icon" />
         <span className="mac-item-label">
-          Palette: {config.paletteStyle === 'reference-vibrant' ? 'Ref Vibrant' : 'Dark Satin'}
+          Color Style: {config.paletteStyle === 'reference-vibrant' ? 'Vibrant' : 'Dark'}
         </span>
       </button>
 
@@ -372,8 +375,11 @@ export const MenuApp: React.FC = () => {
         onClick={() => window.globeAPI?.quitApp()}
       >
         <Power size={14} strokeWidth={1.75} className="lucide-icon" />
-        <span className="mac-item-label">Quit Globe</span>
-        <RotateCcw size={12} strokeWidth={1.5} style={{ opacity: 0 }} />
+        <span className="mac-item-label">Exit Globe</span>
+        <span className="mac-shortcut-hint">
+          {formatShortKey(config.exitShortcut || 'CommandOrControl+Shift+Q')}
+        </span>
+        <RotateCcw size={12} strokeWidth={1.5} style={{ display: 'none' }} />
       </button>
     </div>
   );

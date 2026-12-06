@@ -21,11 +21,11 @@ Map applications, shortcuts, folders, URLs, and shell commands onto a rotatable 
 Globe lives on your desktop behind open application windows (or optionally pinned above windows). On launch, it slides and scales in from the center of your primary display, exposing a 3D obsidian sphere tiled with curved 1:1 square patches.
 
 - **Desktop-Only Presence**: Launches centered on screen and stays behind active windows by default, keeping your workspace unobstructed.
-- **360-Degree Quaternion Spin**: Left-click and drag in any direction to spin the sphere with physical momentum and inertia; left-click any tile to launch its target.
-- **Square Grid and Brick Tile Layouts**: Perfect-square tile counts (`4`, `9`, `16`, `25`) arrange into aligned square grids; non-square counts automatically stagger alternating rows into a running-bond brick pattern.
-- **Directional Lighting Rig**: Illuminate the top crown, left flank, right flank, dual sides, or tune azimuth, elevation, intensity, and light tint without outer halo artifacts.
-- **Centered macOS Search Overlay**: Summon a frosted dark-glass search textbox and macOS close button directly across the sphere equator via global keyboard shortcut or the right-click context menu.
-- **Flexible Icon Sources and Reference Palette**: Extract native `.exe`, `.lnk`, or `.app` icons, upload custom PNG/SVG/ICO images, render bold typography monograms, pick from built-in offline vector icons, or search online via Iconify. Randomize tile colors using the 9-hue Reference Vibrant or Dark Satin palette.
+- **360-Degree Spin and Vertical-Axis Rotate**: Left-click and drag to spin freely in any direction; hold `Alt + Right Click + Drag` to spin horizontally around the vertical axis. Adjust speed, tilt, and spin direction (left, right, pause, reverse) in Settings.
+- **Square Grid and Brick Tile Layouts**: Perfect-square tile counts (`4`, `9`, `16`, `25`) arrange into aligned square grids; non-square counts automatically stagger alternating rows into a brick pattern.
+- **Directional Lighting**: Light the top, left side, right side, or both sides, or adjust angle, brightness, and tint without any outer shadow halo.
+- **Centered Search Overlay**: Summon a frosted search box and close button directly across the sphere center via keyboard shortcut or the right-click menu.
+- **Flexible Icon Sources and Colors**: Extract native `.exe`, `.lnk`, or `.app` icons, upload custom images, use bold text monograms, pick from built-in vector icons, or search online via Iconify. Randomize tile colors in Vibrant or Dark shades.
 - **Local Offline Help Page**: Press `Ctrl+Shift+H` (`Cmd+Shift+H` on macOS), `F1`, or choose **Help & Shortcuts** from the right-click menu.
 
 ---
@@ -53,10 +53,12 @@ Globe lives on your desktop behind open application windows (or optionally pinne
 | `Left Click + Drag` | Spin the 3D sphere freely in all directions with inertia |
 | `Left Click` on Tile | Launch application, shortcut, folder, URL, or shell command |
 | `Right Click + Drag` | Move the globe anywhere across your desktop |
-| `Right Click` | Open the macOS-style frosted quick context menu |
-| `Ctrl+Shift+Space` / `Cmd+Shift+Space` | Toggle the centered macOS search box over the globe |
+| `Alt + Right Click + Drag` | Rotate the globe horizontally around the vertical axis |
+| `Right Click` | Open the quick context menu |
+| `Ctrl+Shift+Space` / `Cmd+Shift+Space` | Toggle the centered search box over the globe |
 | `Ctrl+Shift+R` / `Cmd+Shift+R` | Smoothly reset the sphere to its initial starting rotation |
 | `Ctrl+Shift+H` / `Cmd+Shift+H` / `F1` | Open the local offline Help & Shortcuts documentation window |
+| `Ctrl+Shift+Q` / `Cmd+Shift+Q` | Exit Globe cleanly without touching other open apps |
 | `Esc` | Dismiss the centered search overlay or context menu |
 
 All global shortcuts can be customized under **Globe Studio > Desktop**.

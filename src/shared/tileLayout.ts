@@ -81,7 +81,7 @@ function distributeRows(count: number, mode: 'square' | 'brick'): number[] {
  * Builds a complete 360-degree spherical tile mosaic.
  * Active app/command tiles sit front-and-center (or wrap cleanly for large counts),
  * arranged in a crisp square grid when count is a perfect square (or square forced)
- * and a staggered running-bond brick layout when not a perfect square.
+ * and a staggered brick layout when not a perfect square.
  * All remaining equatorial/mid-latitude faces are completed with dark structural tiles
  * so spinning the globe 360 degrees always reveals a cohesive architectural sphere.
  */

@@ -90,6 +90,7 @@ export const StudioApp: React.FC = () => {
   const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+Shift+Space');
   const [resetShortcutDraft, setResetShortcutDraft] = useState('CommandOrControl+Shift+R');
   const [helpShortcutDraft, setHelpShortcutDraft] = useState('CommandOrControl+Shift+H');
+  const [exitShortcutDraft, setExitShortcutDraft] = useState('CommandOrControl+Shift+Q');
   const [shortcutFeedback, setShortcutFeedback] = useState<{ ok: boolean; msg: string } | null>(
     null
   );
@@ -103,6 +104,7 @@ export const StudioApp: React.FC = () => {
       setShortcutDraft(cfg.searchShortcut || 'CommandOrControl+Shift+Space');
       setResetShortcutDraft(cfg.resetRotationShortcut || 'CommandOrControl+Shift+R');
       setHelpShortcutDraft(cfg.helpShortcut || 'CommandOrControl+Shift+H');
+      setExitShortcutDraft(cfg.exitShortcut || 'CommandOrControl+Shift+Q');
       if (cfg.tiles.length > 0) {
         setSelectedTileId((prev) => prev ?? cfg.tiles[0].id);
       }
@@ -113,6 +115,7 @@ export const StudioApp: React.FC = () => {
       if (cfg.searchShortcut) setShortcutDraft(cfg.searchShortcut);
       if (cfg.resetRotationShortcut) setResetShortcutDraft(cfg.resetRotationShortcut);
       if (cfg.helpShortcut) setHelpShortcutDraft(cfg.helpShortcut);
+      if (cfg.exitShortcut) setExitShortcutDraft(cfg.exitShortcut);
     });
 
     const offEdit = api.onStudioEditTile((tileId) => {
@@ -918,7 +921,7 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   <div className="swatch-group">
-                    <span className="swatch-group-label">Reference Grid Palette (Vibrant)</span>
+                    <span className="swatch-group-label">Tile Colors (Vibrant)</span>
                     <div className="swatch-row">
                       {REFERENCE_TILE_SWATCHES.map((s) => (
                         <button
@@ -938,13 +941,13 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   <div className="swatch-group">
-                    <span className="swatch-group-label">Reference Grid (Dark Satin Harmonies)</span>
+                    <span className="swatch-group-label">Tile Colors (Dark)</span>
                     <div className="swatch-row">
                       {REFERENCE_TILE_SWATCHES.map((s) => (
                         <button
                           key={`${s.name}-satin`}
                           type="button"
-                          title={`${s.name} Satin`}
+                          title={`${s.name} Dark`}
                           className={`swatch-btn ${selectedTile.color.toLowerCase() === s.satin.toLowerCase() ? 'is-active' : ''}`}
                           style={{ backgroundColor: s.satin }}
                           onClick={() => updateSelectedTile({ color: s.satin })}
@@ -958,7 +961,7 @@ export const StudioApp: React.FC = () => {
                   </div>
 
                   <div className="swatch-group">
-                    <span className="swatch-group-label">Dark Architectural Neutrals</span>
+                    <span className="swatch-group-label">Dark Neutrals</span>
                     <div className="swatch-row">
                       {DARK_NEUTRAL_SWATCHES.map((s) => (
                         <button
@@ -989,21 +992,21 @@ export const StudioApp: React.FC = () => {
             <section className="panel-card">
               <div className="panel-heading">
                 <Sun size={15} strokeWidth={1.75} className="lucide-icon" />
-                <span>Illumination Presets</span>
+                <span>Lighting Presets</span>
               </div>
               <p className="pane-desc">
-                Aim directional studio lighting onto the top crown, left flank, right flank, or
-                both sides of the 3D sphere in real time.
+                Choose which side of the sphere is lit, or fine-tune the angle and brightness on the
+                right.
               </p>
 
               <div className="preset-grid">
                 {(
                   [
-                    { id: 'studio-top-side', title: 'Studio Top + Side', sub: 'Balanced 3/4 key & cool rim' },
-                    { id: 'top-zenith', title: 'Top Zenith', sub: 'Crisp overhead crown light' },
-                    { id: 'left-rim', title: 'Left Side', sub: 'Warm graze from left flank' },
-                    { id: 'right-rim', title: 'Right Side', sub: 'Cool graze from right flank' },
-                    { id: 'dual-sides', title: 'Dual Sides', sub: 'Split left + right side rims' },
+                    { id: 'studio-top-side', title: 'Top + Side', sub: 'Balanced top and edge light' },
+                    { id: 'top-zenith', title: 'Top Light', sub: 'Lit from directly above' },
+                    { id: 'left-rim', title: 'Left Side', sub: 'Lit from the left edge' },
+                    { id: 'right-rim', title: 'Right Side', sub: 'Lit from the right edge' },
+                    { id: 'dual-sides', title: 'Both Sides', sub: 'Lit along both left and right edges' },
                   ] as Array<{ id: Exclude<LightingPreset, 'custom'>; title: string; sub: string }>
                 ).map((p) => (
                   <button
@@ -1030,7 +1033,7 @@ export const StudioApp: React.FC = () => {
             <section className="panel-card">
               <div className="panel-heading">
                 <Sliders size={15} strokeWidth={1.75} className="lucide-icon" />
-                <span>Precision Light Rig</span>
+                <span>Custom Light Controls</span>
               </div>
 
               <div className="slider-stack">
@@ -1242,9 +1245,9 @@ export const StudioApp: React.FC = () => {
 
                 <label className="toggle-row">
                   <div>
-                    <div className="toggle-title">Slide & Scale In on Launch</div>
+                    <div className="toggle-title">Slide-In Animation on Launch</div>
                     <div className="toggle-sub">
-                      Play the smooth center slide-and-scale reveal animation when Globe opens.
+                      Smoothly slide and scale the globe in when opened.
                     </div>
                   </div>
                   <input
@@ -1252,6 +1255,23 @@ export const StudioApp: React.FC = () => {
                     checked={config.slideOutOnLaunch}
                     onChange={(e) =>
                       persistConfig({ ...config, slideOutOnLaunch: e.target.checked })
+                    }
+                  />
+                </label>
+
+                <label className="slider-row" style={{ padding: '4px 2px' }}>
+                  <span className="slider-head">
+                    <span>Slide-In Animation Speed</span>
+                    <span className="mono-val">{config.slideDurationMs ?? 460} ms</span>
+                  </span>
+                  <input
+                    type="range"
+                    min={180}
+                    max={1200}
+                    step={20}
+                    value={config.slideDurationMs ?? 460}
+                    onChange={(e) =>
+                      persistConfig({ ...config, slideDurationMs: Number(e.target.value) })
                     }
                   />
                 </label>
@@ -1277,13 +1297,13 @@ export const StudioApp: React.FC = () => {
             <section className="panel-card">
               <div className="panel-heading">
                 <Globe size={15} strokeWidth={1.75} className="lucide-icon" />
-                <span>Sphere Mechanics & Actions</span>
+                <span>Size, Spin & Shortcuts</span>
               </div>
 
               <div className="slider-stack">
                 <label className="slider-row">
                   <span className="slider-head">
-                    <span>Proportional Globe Scale</span>
+                    <span>Globe Size</span>
                     <span className="mono-val">
                       {config.globeSize} px ({Math.round((config.globeSize / 272) * 100)}%)
                     </span>
@@ -1320,19 +1340,98 @@ export const StudioApp: React.FC = () => {
 
                 <label className="slider-row">
                   <span className="slider-head">
-                    <span>Ambient Turntable Spin</span>
-                    <span className="mono-val">{config.idleSpinSpeed.toFixed(2)}</span>
+                    <span>Idle Spin Speed</span>
+                    <span className="mono-val">
+                      {config.idleSpinSpeed === 0
+                        ? 'Paused'
+                        : `${config.idleSpinSpeed.toFixed(2)} (${(config.idleSpinDirection ?? 1) === 1 ? 'Right' : 'Left'})`}
+                    </span>
                   </span>
                   <input
                     type="range"
                     min={0}
-                    max={0.45}
-                    step={0.01}
+                    max={1.5}
+                    step={0.02}
                     value={config.idleSpinSpeed}
                     onChange={(e) =>
                       persistConfig({ ...config, idleSpinSpeed: Number(e.target.value) })
                     }
                   />
+                </label>
+
+                <div className="btn-row">
+                  <button
+                    type="button"
+                    className={`kind-pill ${(config.idleSpinDirection ?? 1) === -1 && config.idleSpinSpeed > 0 ? 'is-active' : ''}`}
+                    onClick={() =>
+                      persistConfig({
+                        ...config,
+                        idleSpinDirection: -1,
+                        idleSpinSpeed: config.idleSpinSpeed > 0 ? config.idleSpinSpeed : 0.14,
+                      })
+                    }
+                  >
+                    Spin Left
+                  </button>
+                  <button
+                    type="button"
+                    className={`kind-pill ${config.idleSpinSpeed === 0 ? 'is-active' : ''}`}
+                    onClick={() => persistConfig({ ...config, idleSpinSpeed: 0 })}
+                  >
+                    Pause
+                  </button>
+                  <button
+                    type="button"
+                    className={`kind-pill ${(config.idleSpinDirection ?? 1) === 1 && config.idleSpinSpeed > 0 ? 'is-active' : ''}`}
+                    onClick={() =>
+                      persistConfig({
+                        ...config,
+                        idleSpinDirection: 1,
+                        idleSpinSpeed: config.idleSpinSpeed > 0 ? config.idleSpinSpeed : 0.14,
+                      })
+                    }
+                  >
+                    Spin Right
+                  </button>
+                  <button
+                    type="button"
+                    className="kind-pill"
+                    onClick={() =>
+                      persistConfig({
+                        ...config,
+                        idleSpinDirection: (config.idleSpinDirection ?? 1) === 1 ? -1 : 1,
+                        idleSpinPitch: -(config.idleSpinPitch ?? 0),
+                      })
+                    }
+                  >
+                    Reverse
+                  </button>
+                </div>
+
+                <label className="slider-row">
+                  <span className="slider-head">
+                    <span>Vertical Tilt Spin</span>
+                    <span className="mono-val">{(config.idleSpinPitch ?? 0).toFixed(2)}</span>
+                  </span>
+                  <div className="input-with-actions">
+                    <input
+                      type="range"
+                      min={-1}
+                      max={1}
+                      step={0.05}
+                      value={config.idleSpinPitch ?? 0}
+                      onChange={(e) =>
+                        persistConfig({ ...config, idleSpinPitch: Number(e.target.value) })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="kind-pill"
+                      onClick={() => persistConfig({ ...config, idleSpinPitch: 0 })}
+                    >
+                      Level
+                    </button>
+                  </div>
                 </label>
               </div>
 
@@ -1449,7 +1548,9 @@ export const StudioApp: React.FC = () => {
                     </button>
                   </div>
                 </div>
+              </div>
 
+              <div className="two-col-fields" style={{ marginTop: 12 }}>
                 <div className="field-row">
                   <span className="field-label">Local Help Shortcut</span>
                   <div className="input-with-actions">
@@ -1473,6 +1574,44 @@ export const StudioApp: React.FC = () => {
                           setShortcutFeedback({
                             ok: true,
                             msg: `Help shortcut: ${res.config.helpShortcut}`,
+                          });
+                        } else {
+                          setShortcutFeedback({
+                            ok: false,
+                            msg: res.error || 'Could not register shortcut',
+                          });
+                        }
+                        window.setTimeout(() => setShortcutFeedback(null), 3000);
+                      }}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+
+                <div className="field-row">
+                  <span className="field-label">Exit Globe Shortcut</span>
+                  <div className="input-with-actions">
+                    <input
+                      type="text"
+                      className="mono-input"
+                      value={exitShortcutDraft}
+                      onChange={(e) => setExitShortcutDraft(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={async () => {
+                        const res = await window.globeAPI?.registerShortcut(
+                          'exit',
+                          exitShortcutDraft
+                        );
+                        if (!res) return;
+                        if (res.ok) {
+                          setConfig(res.config);
+                          setShortcutFeedback({
+                            ok: true,
+                            msg: `Exit shortcut: ${res.config.exitShortcut}`,
                           });
                         } else {
                           setShortcutFeedback({
@@ -1526,6 +1665,7 @@ export const StudioApp: React.FC = () => {
                       def.resetRotationShortcut
                     );
                     await window.globeAPI?.registerShortcut('help', def.helpShortcut);
+                    await window.globeAPI?.registerShortcut('exit', def.exitShortcut);
                   }}
                 >
                   <RefreshCw size={13} strokeWidth={1.75} />
@@ -1536,7 +1676,7 @@ export const StudioApp: React.FC = () => {
               <div className="controls-cheat-card">
                 <div className="cheat-item">
                   <span className="cheat-key">Left Drag</span>
-                  <span className="cheat-desc">Spin sphere in all 360-degree directions</span>
+                  <span className="cheat-desc">Spin sphere freely in all directions</span>
                 </div>
                 <div className="cheat-item">
                   <span className="cheat-key">Left Click Tile</span>
@@ -1545,6 +1685,10 @@ export const StudioApp: React.FC = () => {
                 <div className="cheat-item">
                   <span className="cheat-key">Right Drag</span>
                   <span className="cheat-desc">Move globe anywhere across your desktop</span>
+                </div>
+                <div className="cheat-item">
+                  <span className="cheat-key">Alt + Right Drag</span>
+                  <span className="cheat-desc">Rotate globe horizontally around vertical axis</span>
                 </div>
                 <div className="cheat-item">
                   <span className="cheat-key">Right Click</span>
@@ -1576,6 +1720,15 @@ export const StudioApp: React.FC = () => {
                     )}
                   </span>
                   <span className="cheat-desc">Open local Help & Shortcuts reference page</span>
+                </div>
+                <div className="cheat-item">
+                  <span className="cheat-key">
+                    {(config.exitShortcut || 'CommandOrControl+Shift+Q').replace(
+                      'CommandOrControl',
+                      'Ctrl/Cmd'
+                    )}
+                  </span>
+                  <span className="cheat-desc">Exit Globe cleanly without touching other apps</span>
                 </div>
               </div>
             </section>

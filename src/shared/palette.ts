@@ -213,14 +213,18 @@ export function createDefaultConfig(): GlobeConfig {
     launchAtCenterOnStart: true,
     autoStart: false,
     slideOutOnLaunch: true,
+    slideDurationMs: 460,
     lighting: {
       preset: 'studio-top-side',
       ...LIGHTING_PRESETS['studio-top-side'],
     },
-    idleSpinSpeed: 0.08,
+    idleSpinSpeed: 0.12,
+    idleSpinDirection: 1,
+    idleSpinPitch: 0,
     showTileLabelsOnHover: true,
     searchShortcut: 'CommandOrControl+Shift+Space',
     resetRotationShortcut: 'CommandOrControl+Shift+R',
     helpShortcut: 'CommandOrControl+Shift+H',
+    exitShortcut: 'CommandOrControl+Shift+Q',
   };
 }

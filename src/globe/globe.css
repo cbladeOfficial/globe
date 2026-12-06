@@ -22,7 +22,7 @@
 
 /* Smooth slide and scale-in from center on launch */
 .globe-carrier.is-sliding-out {
-  animation: centerSlideScaleIn 460ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: centerSlideScaleIn var(--slide-duration, 460ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes centerSlideScaleIn {

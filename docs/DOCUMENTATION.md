@@ -18,9 +18,10 @@ Complete user and architecture reference for **Globe**, the 3D spherical desktop
 
 ## Desktop Behavior and Positioning
 
-- **Desktop-Only Mode**: By default, `alwaysOnTop` is disabled and `minimizable` is disabled so the sphere rests on your desktop behind open windows and stays accessible when minimizing apps. Toggle **Float Above Windows** in Globe Studio or the right-click context menu if you want it pinned on top.
-- **Launch Centered on Start**: By default, Globe opens at the exact center of your primary display (`launchAtCenterOnStart: true`) and plays a smooth center slide-and-scale reveal animation. Disable **Launch Centered on Screen** in **Globe Studio > Desktop** to preserve your last right-dragged screen coordinates across restarts.
-- **Proportional Scaling**: The floating sphere window cannot be resized by dragging window borders. Use **Proportional Globe Scale** (`140 px` to `480 px`) in **Globe Studio > Desktop** so the 3D canvas, stage dimensions, hover label, and centered search overlay always scale together proportionally.
+- **Desktop-Only Mode**: By default, `alwaysOnTop` and `minimizable` are disabled so the sphere rests on your desktop behind open windows and stays visible when minimizing apps. Toggle **Float Above Windows** in Globe Studio or the right-click context menu if you want it pinned on top.
+- **Launch Centered on Start**: By default, Globe opens at the center of your primary display (`launchAtCenterOnStart: true`) and plays a smooth center slide-and-scale reveal animation. Its speed (`180 ms` to `1200 ms`) can be tuned in **Globe Studio > Desktop**. Disable **Launch Centered on Screen** to preserve your last right-dragged screen coordinates across restarts.
+- **Spinning & Rotation Controls**: Left-click and drag to spin in any direction, hold `Alt + Right Click + Drag` to rotate horizontally around the vertical axis, or adjust idle spin speed, tilt, and direction (`Left`, `Pause`, `Right`, `Reverse`) in **Globe Studio > Desktop**.
+- **Proportional Sizing**: The floating sphere window cannot be resized by dragging window borders. Use **Globe Size** (`140 px` to `480 px`) in **Globe Studio > Desktop** so the 3D canvas, hover label, and centered search overlay scale together proportionally.
 
 ---
 
@@ -34,7 +35,7 @@ Each tile is generated as a curved 3D spherical patch with beveled side skirts o
 
 - **Auto Mode**:
   - Perfect-square tile counts (`1`, `4`, `9`, `16`, `25`, ...) arrange into aligned vertical and horizontal grids.
-  - Non-square counts (`5`, `6`, `7`, `8`, `10`, `11`, ...) distribute symmetrically across rows and offset alternating rows by `+0.5` column width for a running-bond brick layout.
+  - Non-square counts (`5`, `6`, `7`, `8`, `10`, `11`, ...) distribute symmetrically across rows and offset alternating rows by half a tile width for a brick layout.
 - **Manual Overrides**: Force **Square** or **Brick** at any time from the macOS-style right-click context menu or the **Grid Mode** toggle in **Globe Studio**.
 
 ---
@@ -45,13 +46,13 @@ Each tile is generated as a curved 3D spherical patch with beveled side skirts o
   <img src="screenshots/studio-lighting.png" alt="Globe Studio lighting rig" width="640" />
 </p>
 
-Lighting operates strictly on the 3D sphere surface (`MeshPhysicalMaterial` with clearcoat) with zero outer drop-shadow or circular backdrop halo:
+Lighting operates strictly on the 3D sphere surface with zero outer drop-shadow or circular backdrop halo:
 
-- **Studio Top + Side**: Balanced overhead key illumination paired with a cool subtle rim highlight.
-- **Top Zenith**: Overhead illumination across the northern crown of the sphere.
-- **Left Side / Right Side**: Grazing side illumination emphasizing beveled tile edges.
-- **Dual Sides**: Opposing left and right rim lights framing a moody center.
-- **Precision Light Rig**: Adjust azimuth (`-180 deg` to `+180 deg`), elevation (`-85 deg` to `+90 deg`), key light intensity, side rim intensity, ambient fill, and custom key/rim tints with live 60fps interpolation.
+- **Top + Side**: Balanced overhead light paired with a subtle edge highlight.
+- **Top Light**: Illumination directly from above.
+- **Left Side / Right Side**: Edge lighting from the left or right side.
+- **Both Sides**: Opposing left and right edge lights.
+- **Custom Light Controls**: Adjust horizontal angle (`-180 deg` to `+180 deg`), vertical angle (`-85 deg` to `+90 deg`), key light intensity, side rim intensity, ambient fill, and custom tints with smooth live updates.
 
 ---
 

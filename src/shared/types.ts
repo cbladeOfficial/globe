@@ -51,13 +51,17 @@ export interface GlobeConfig {
   launchAtCenterOnStart: boolean;
   autoStart: boolean;
   slideOutOnLaunch: boolean;
+  slideDurationMs: number;
   lighting: LightingConfig;
   windowPosition?: { x: number; y: number };
   idleSpinSpeed: number;
+  idleSpinDirection: 1 | -1;
+  idleSpinPitch: number;
   showTileLabelsOnHover: boolean;
   searchShortcut: string;
   resetRotationShortcut: string;
   helpShortcut: string;
+  exitShortcut: string;
 }
 
 export interface ContextMenuPayload {

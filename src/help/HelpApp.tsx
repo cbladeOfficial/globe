@@ -101,8 +101,12 @@ export const HelpApp: React.FC = () => {
                 <span className="help-desc">Reposition the globe anywhere on your desktop.</span>
               </div>
               <div className="help-row">
+                <span className="help-key">Alt + Right Click + Drag</span>
+                <span className="help-desc">Rotate the globe horizontally around its vertical axis.</span>
+              </div>
+              <div className="help-row">
                 <span className="help-key">Right Click</span>
-                <span className="help-desc">Open the macOS-style frosted quick context menu.</span>
+                <span className="help-desc">Open the frosted quick context menu.</span>
               </div>
             </div>
           </section>
@@ -115,7 +119,7 @@ export const HelpApp: React.FC = () => {
             <div className="help-list">
               <div className="help-row">
                 <span className="help-key">{fmt(config.searchShortcut)}</span>
-                <span className="help-desc">Toggle the centered macOS search box over the globe.</span>
+                <span className="help-desc">Toggle the centered search box over the globe.</span>
               </div>
               <div className="help-row">
                 <span className="help-key">{fmt(config.resetRotationShortcut)}</span>
@@ -124,6 +128,10 @@ export const HelpApp: React.FC = () => {
               <div className="help-row">
                 <span className="help-key">{fmt(config.helpShortcut)} / F1</span>
                 <span className="help-desc">Open this local Help & Shortcuts reference window.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">{fmt(config.exitShortcut || 'CommandOrControl+Shift+Q')}</span>
+                <span className="help-desc">Exit Globe cleanly without closing other open apps.</span>
               </div>
               <div className="help-row">
                 <span className="help-key">Esc</span>
@@ -138,10 +146,10 @@ export const HelpApp: React.FC = () => {
               <h2>Square & Brick Tile Layouts</h2>
             </div>
             <p className="help-body">
-              Tiles wrap onto the sphere as curved 3D square patches. When the tile count is a
-              perfect square (4, 9, 16, 25), Auto mode arranges them into an aligned square grid.
-              Any other count automatically shifts alternating rows into a running-bond brick
-              layout. You can also force Square or Brick manually in the context menu or Studio.
+              Tiles wrap onto the sphere as curved square patches. When the tile count is a perfect
+              square (4, 9, 16, 25), Auto mode arranges them into an aligned square grid. Any other
+              count automatically staggers alternating rows into a brick layout. You can also force
+              Square or Brick manually in the context menu or Studio.
             </p>
           </section>
 
@@ -151,36 +159,36 @@ export const HelpApp: React.FC = () => {
               <h2>Centered Search Overlay</h2>
             </div>
             <p className="help-body">
-              Access the macOS-style search box via your global keyboard shortcut or the Search
-              option in the right-click context menu. Filter tiles with Up/Down arrow keys, press
-              Enter to launch, or execute an arbitrary URL or command directly. Click the macOS
-              close button next to the search bar or press Esc to dismiss.
+              Access the centered search box via your global keyboard shortcut or the Search option
+              in the right-click context menu. Filter tiles with Up/Down arrow keys, press Enter to
+              launch, or run a URL or command directly. Click the close button next to the search
+              bar or press Esc to dismiss.
             </p>
           </section>
 
           <section className="help-card">
             <div className="help-card-head">
               <Sun size={15} strokeWidth={1.75} className="lucide-icon" />
-              <h2>Directional Lighting & Palette</h2>
+              <h2>Lighting, Spin & Colors</h2>
             </div>
             <p className="help-body">
-              Switch between Studio Top + Side, Top Zenith, Left Side, Right Side, Dual Sides, or
-              fine-tune azimuth, elevation, intensity, and tint in Studio. Tile colors support both
-              the 9-swatch Reference Vibrant palette and Dark Satin harmonies, plus per-tile custom
-              colors, extracted .exe/.lnk/.app icons, text monograms, and offline/online stock icons.
+              Switch between Top + Side, Top Light, Left Side, Right Side, Both Sides, or adjust
+              angle, brightness, and tint in Studio. You can also control spin speed, reverse spin
+              direction, adjust the launch animation speed, customize tile colors, and pick icons
+              from files, text monograms, or online/offline stock libraries.
             </p>
           </section>
 
           <section className="help-card">
             <div className="help-card-head">
               <Monitor size={15} strokeWidth={1.75} className="lucide-icon" />
-              <h2>Desktop Visibility & Scaling</h2>
+              <h2>Desktop Visibility & Sizing</h2>
             </div>
             <p className="help-body">
-              By default, Globe launches at the center of your primary display, stays behind active
-              application windows on your desktop, and scales proportionally only via the Desktop
-              settings tab in Studio (140 px to 480 px). Enable Auto-Start with Desktop in Studio
-              or the context menu to launch automatically at sign-in.
+              By default, Globe opens at the center of your primary screen, stays behind active
+              windows on your desktop, and resizes smoothly via the Desktop settings tab in Studio
+              (140 px to 480 px). Enable Auto-Start with Desktop in Studio or the context menu to
+              launch automatically at sign-in.
             </p>
           </section>
         </div>

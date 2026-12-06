@@ -25,6 +25,7 @@ const DEFAULT_CONFIG = {
   launchAtCenterOnStart: true,
   autoStart: false,
   slideOutOnLaunch: false,
+  slideDurationMs: 460,
   lighting: {
     preset: 'studio-top-side',
     azimuth: -42,
@@ -36,10 +37,13 @@ const DEFAULT_CONFIG = {
     rimColor: '#9ED8FF',
   },
   idleSpinSpeed: 0,
+  idleSpinDirection: 1,
+  idleSpinPitch: 0,
   showTileLabelsOnHover: true,
   searchShortcut: 'CommandOrControl+Shift+Space',
   resetRotationShortcut: 'CommandOrControl+Shift+R',
   helpShortcut: 'CommandOrControl+Shift+H',
+  exitShortcut: 'CommandOrControl+Shift+Q',
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

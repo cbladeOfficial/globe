@@ -352,6 +352,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
 
     let isLeftDown = false;
     let isRightDown = false;
+    let isAltRightRotating = false;
     let leftMovedDist = 0;
     let rightMovedDist = 0;
     let isWindowDragging = false;
@@ -390,9 +391,14 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         renderer.domElement.setPointerCapture(e.pointerId);
       } else if (e.button === 2) {
         isRightDown = true;
+        isAltRightRotating = e.altKey;
         rightMovedDist = 0;
         isWindowDragging = false;
+        lastClient = { x: e.clientX, y: e.clientY };
         downClient = { x: e.clientX, y: e.clientY };
+        if (isAltRightRotating) {
+          state.resettingRotation = false;
+        }
         renderer.domElement.setPointerCapture(e.pointerId);
       }
     };
@@ -428,6 +434,21 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
 
       if (isRightDown) {
         rightMovedDist = Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y);
+        if (isAltRightRotating || (!isWindowDragging && e.altKey)) {
+          isAltRightRotating = true;
+          state.resettingRotation = false;
+          const dx = e.clientX - lastClient.x;
+          lastClient = { x: e.clientX, y: e.clientY };
+          const sensitivity = 0.0095;
+          const qYaw = new THREE.Quaternion().setFromAxisAngle(
+            new THREE.Vector3(0, 1, 0),
+            dx * sensitivity
+          );
+          globeGroup.quaternion.premultiply(qYaw).normalize();
+          state.spinVelocity.x = 0;
+          state.spinVelocity.y = dx * sensitivity * 0.85;
+          return;
+        }
         if (!isWindowDragging && rightMovedDist >= 4) {
           isWindowDragging = true;
           window.globeAPI?.startWindowDrag();
@@ -473,7 +494,9 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         if (renderer.domElement.hasPointerCapture(e.pointerId)) {
           renderer.domElement.releasePointerCapture(e.pointerId);
         }
-        if (isWindowDragging) {
+        if (isAltRightRotating) {
+          isAltRightRotating = false;
+        } else if (isWindowDragging) {
           isWindowDragging = false;
           window.globeAPI?.endWindowDrag();
         } else if (rightMovedDist < 5) {
@@ -533,11 +556,22 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           state.spinVelocity.x *= damping;
           state.spinVelocity.y *= damping;
         } else if (configRef.current.idleSpinSpeed > 0 && !state.hoveredMesh) {
-          const qIdle = new THREE.Quaternion().setFromAxisAngle(
+          const dir = configRef.current.idleSpinDirection ?? 1;
+          const pitch = configRef.current.idleSpinPitch ?? 0;
+          const speed = configRef.current.idleSpinSpeed;
+          const qIdleYaw = new THREE.Quaternion().setFromAxisAngle(
             new THREE.Vector3(0, 1, 0),
-            configRef.current.idleSpinSpeed * dt * 0.45
+            speed * dir * dt * 0.65
           );
-          globeGroup.quaternion.premultiply(qIdle).normalize();
+          globeGroup.quaternion.premultiply(qIdleYaw);
+          if (Math.abs(pitch) > 0.001) {
+            const qIdlePitch = new THREE.Quaternion().setFromAxisAngle(
+              new THREE.Vector3(1, 0, 0),
+              speed * pitch * dt * 0.65
+            );
+            globeGroup.quaternion.premultiply(qIdlePitch);
+          }
+          globeGroup.quaternion.normalize();
         }
       }
 

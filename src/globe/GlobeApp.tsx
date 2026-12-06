@@ -70,6 +70,10 @@ export const GlobeApp: React.FC = () => {
     });
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        return;
+      }
       if (e.key === 'F1') {
         e.preventDefault();
         api.openHelp();
@@ -95,11 +99,13 @@ export const GlobeApp: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, [searchOpen]);
 
+  const slideDurationMs = Math.max(120, Math.min(2000, config.slideDurationMs ?? 460));
+
   useEffect(() => {
     if (!sliding) return;
-    const timer = window.setTimeout(() => setSliding(false), 500);
+    const timer = window.setTimeout(() => setSliding(false), slideDurationMs + 40);
     return () => window.clearTimeout(timer);
-  }, [slideKey, sliding]);
+  }, [slideKey, sliding, slideDurationMs]);
 
   const handleLaunchTile = useCallback(async (tile: TileItem) => {
     if (!window.globeAPI) return;
@@ -199,6 +205,7 @@ export const GlobeApp: React.FC = () => {
   const stageStyle = {
     '--globe-size': `${diameter}px`,
     '--globe-scale': scaleRatio,
+    '--slide-duration': `${slideDurationMs}ms`,
   } as React.CSSProperties;
 
   return (

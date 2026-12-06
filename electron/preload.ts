@@ -7,7 +7,7 @@ import type {
   TileItem,
 } from '../src/shared/types';
 
-export type ShortcutRole = 'search' | 'resetRotation' | 'help';
+export type ShortcutRole = 'search' | 'resetRotation' | 'help' | 'exit';
 
 export interface GlobeAPI {
   getConfig: () => Promise<GlobeConfig>;

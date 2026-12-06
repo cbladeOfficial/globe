@@ -33,11 +33,13 @@ let dragInterval: NodeJS.Timeout | null = null;
 let dragStartCursor: { x: number; y: number } | null = null;
 let dragStartBounds: Electron.Rectangle | null = null;
 let isSearchOpen = false;
+let lastMenuOpenAt = 0;
 
 const registeredShortcuts: Record<ShortcutRole, string | null> = {
   search: null,
   resetRotation: null,
   help: null,
+  exit: null,
 };
 
 function getStageDimensions(globeSize: number): { width: number; height: number } {
@@ -148,7 +150,12 @@ function registerShortcutForRole(
       ? triggerSearchOverlay
       : role === 'resetRotation'
         ? triggerResetRotation
-        : openHelpWindow;
+        : role === 'help'
+          ? openHelpWindow
+          : () => {
+              isQuitting = true;
+              app.quit();
+            };
 
   try {
     const ok = globalShortcut.register(trimmed, action);
@@ -172,6 +179,7 @@ function registerAllShortcuts(): void {
     currentConfig.resetRotationShortcut || 'CommandOrControl+Shift+R'
   );
   registerShortcutForRole('help', currentConfig.helpShortcut || 'CommandOrControl+Shift+H');
+  registerShortcutForRole('exit', currentConfig.exitShortcut || 'CommandOrControl+Shift+Q');
 }
 
 function createGlobeWindow(): void {
@@ -261,6 +269,7 @@ function createMenuWindow(): void {
   loadPage(menuWindow, 'menu.html');
 
   menuWindow.on('blur', () => {
+    if (Date.now() - lastMenuOpenAt < 260) return;
     if (menuWindow && menuWindow.isVisible()) {
       menuWindow.hide();
     }
@@ -612,12 +621,15 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.handle('globe:register-shortcut', (_e, role: ShortcutRole, accelerator: string) => {
-    const fieldMap: Record<ShortcutRole, 'searchShortcut' | 'resetRotationShortcut' | 'helpShortcut'> =
-      {
-        search: 'searchShortcut',
-        resetRotation: 'resetRotationShortcut',
-        help: 'helpShortcut',
-      };
+    const fieldMap: Record<
+      ShortcutRole,
+      'searchShortcut' | 'resetRotationShortcut' | 'helpShortcut' | 'exitShortcut'
+    > = {
+      search: 'searchShortcut',
+      resetRotation: 'resetRotationShortcut',
+      help: 'helpShortcut',
+      exit: 'exitShortcut',
+    };
     const key = fieldMap[role];
     const prev = currentConfig[key];
     const res = registerShortcutForRole(role, accelerator);
@@ -675,11 +687,13 @@ function registerIpcHandlers(): void {
   });
 
   ipcMain.on('globe:open-context-menu', (_e, payload: ContextMenuPayload) => {
+    if (Date.now() - lastMenuOpenAt < 180) return;
     if (!menuWindow || menuWindow.isDestroyed()) {
       createMenuWindow();
     }
     if (!menuWindow) return;
 
+    lastMenuOpenAt = Date.now();
     const bounds = menuWindow.getBounds();
     const menuWidth = 282;
     const menuHeight = Math.max(460, bounds.height || 556);
@@ -700,12 +714,14 @@ function registerIpcHandlers(): void {
     x = Math.max(wa.x + 6, x);
     y = Math.max(wa.y + 6, y);
 
-    menuWindow.setBounds({ x, y, width: menuWidth, height: menuHeight });
     menuWindow.webContents.send('menu:opened', {
       config: currentConfig,
       hoveredTileId: payload.hoveredTileId ?? null,
     });
-    menuWindow.show();
+    menuWindow.setBounds({ x, y, width: menuWidth, height: menuHeight });
+    if (!menuWindow.isVisible()) {
+      menuWindow.show();
+    }
     menuWindow.focus();
   });
 
