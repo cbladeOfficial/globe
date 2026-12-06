@@ -15,7 +15,7 @@ interface GlobeCanvasProps {
   onPointerInsideSphere: (inside: boolean) => void;
 }
 
-const INITIAL_EULER = new THREE.Euler(0.14, -0.18, 0);
+const INITIAL_EULER = new THREE.Euler(0.08, 0, 0);
 const INITIAL_QUAT = new THREE.Quaternion().setFromEuler(INITIAL_EULER);
 
 /**
@@ -220,7 +220,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     scene.add(globeGroup);
 
     // Dark obsidian recessed sphere core
-    const coreGeo = new THREE.SphereGeometry(0.958, 48, 48);
+    const coreGeo = new THREE.SphereGeometry(0.958, 32, 24);
     const coreMat = new THREE.MeshStandardMaterial({
       color: '#0c0e13',
       roughness: 0.72,
@@ -229,7 +229,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     globeGroup.add(coreMesh);
 
-    const capRingGeo = new THREE.RingGeometry(0.18, 0.21, 40);
+    const capRingGeo = new THREE.RingGeometry(0.18, 0.21, 28);
     const capRingMat = new THREE.MeshStandardMaterial({
       color: '#2a2f3b',
       roughness: 0.38,
@@ -250,18 +250,16 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     let tileMeshes: THREE.Mesh[] = [];
     let uniqueGeos = new Set<THREE.BufferGeometry>();
     const structuralTexture = createStructuralTileTexture();
-    const sharedStructuralMat = new THREE.MeshPhysicalMaterial({
+    const sharedStructuralMat = new THREE.MeshStandardMaterial({
       map: structuralTexture,
       roughness: 0.68,
       metalness: 0.22,
-      clearcoat: 0.1,
-      clearcoatRoughness: 0.65,
     });
 
     const rebuildTiles = (cfg: GlobeConfig) => {
       for (const mesh of tileMeshes) {
         tilesContainer.remove(mesh);
-        const mat = mesh.material as THREE.MeshPhysicalMaterial;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat !== sharedStructuralMat) {
           if (mat.map && mat.map !== structuralTexture) {
             mat.map.dispose();
@@ -291,20 +289,18 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
             slot.phiSpan,
             rInner,
             rOuter,
-            isUserTile ? 6 : 3,
-            isUserTile ? 6 : 3
+            isUserTile ? 5 : 3,
+            isUserTile ? 5 : 3
           );
           geoCache.set(geoKey, geo);
           uniqueGeos.add(geo);
         }
 
         const mat = isUserTile
-          ? new THREE.MeshPhysicalMaterial({
+          ? new THREE.MeshStandardMaterial({
               map: createTileTexture(slot.tile!, slot.surfaceAspect),
-              roughness: 0.42,
-              metalness: 0.06,
-              clearcoat: 0.28,
-              clearcoatRoughness: 0.36,
+              roughness: 0.34,
+              metalness: 0.08,
             })
           : sharedStructuralMat;
 
@@ -628,7 +624,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       dom.removeEventListener('pointerleave', onPointerLeave);
 
       for (const mesh of state.tileMeshes) {
-        const mat = mesh.material as THREE.MeshPhysicalMaterial;
+        const mat = mesh.material as THREE.MeshStandardMaterial;
         if (mat !== sharedStructuralMat) {
           if (mat.map && mat.map !== structuralTexture) mat.map.dispose();
           mat.dispose();
@@ -672,7 +668,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     if (slidePulse <= 0) return;
     const state = sceneStateRef.current;
     if (!state) return;
-    state.spinVelocity = { x: 0.01, y: 0.085 };
+    state.spinVelocity = { x: 0, y: 0 };
   }, [slidePulse]);
 
   useEffect(() => {

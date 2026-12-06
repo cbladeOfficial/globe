@@ -111,100 +111,12 @@ export function getContrastTextColor(hex: string): string {
 }
 
 export function createDefaultTiles(): TileItem[] {
-  const isWin = typeof process !== 'undefined' && process.platform === 'win32';
-  const isMac = typeof process !== 'undefined' && process.platform === 'darwin';
-
-  const terminalTarget = isWin ? 'cmd.exe' : isMac ? 'open -a Terminal' : 'x-terminal-emulator';
-  const filesTarget = isWin ? 'explorer.exe' : isMac ? 'open ~' : 'xdg-open ~';
-
-  return [
-    {
-      id: 'tile-1',
-      label: 'Terminal',
-      kind: 'command',
-      target: terminalTarget,
-      iconMode: 'stock',
-      stockIconName: 'Terminal',
-      color: REFERENCE_TILE_SWATCHES[0].vibrant,
-    },
-    {
-      id: 'tile-2',
-      label: 'Files',
-      kind: 'command',
-      target: filesTarget,
-      iconMode: 'stock',
-      stockIconName: 'FolderOpen',
-      color: REFERENCE_TILE_SWATCHES[1].vibrant,
-    },
-    {
-      id: 'tile-3',
-      label: 'Browser',
-      kind: 'url',
-      target: 'https://duckduckgo.com',
-      iconMode: 'stock',
-      stockIconName: 'Compass',
-      color: REFERENCE_TILE_SWATCHES[2].vibrant,
-    },
-    {
-      id: 'tile-4',
-      label: 'Code',
-      kind: 'command',
-      target: 'code',
-      iconMode: 'text',
-      textGlyph: 'A',
-      color: REFERENCE_TILE_SWATCHES[3].vibrant,
-    },
-    {
-      id: 'tile-5',
-      label: 'Notes',
-      kind: 'url',
-      target: 'https://obsidian.md',
-      iconMode: 'stock',
-      stockIconName: 'FileText',
-      color: REFERENCE_TILE_SWATCHES[4].vibrant,
-    },
-    {
-      id: 'tile-6',
-      label: 'Audio',
-      kind: 'url',
-      target: 'https://music.youtube.com',
-      iconMode: 'stock',
-      stockIconName: 'Disc3',
-      color: REFERENCE_TILE_SWATCHES[5].vibrant,
-    },
-    {
-      id: 'tile-7',
-      label: 'GitHub',
-      kind: 'url',
-      target: 'https://github.com',
-      iconMode: 'stock',
-      stockIconName: 'GitBranch',
-      color: REFERENCE_TILE_SWATCHES[6].vibrant,
-    },
-    {
-      id: 'tile-8',
-      label: 'System',
-      kind: 'command',
-      target: isWin ? 'taskmgr' : isMac ? 'open -a "Activity Monitor"' : 'htop',
-      iconMode: 'stock',
-      stockIconName: 'Cpu',
-      color: REFERENCE_TILE_SWATCHES[7].vibrant,
-    },
-    {
-      id: 'tile-9',
-      label: 'Search',
-      kind: 'url',
-      target: 'https://www.wikipedia.org',
-      iconMode: 'text',
-      textGlyph: 'W',
-      color: REFERENCE_TILE_SWATCHES[8].vibrant,
-    },
-  ];
+  return [];
 }
 
 export function createDefaultConfig(): GlobeConfig {
   return {
-    configVersion: 2,
+    configVersion: 3,
     tiles: createDefaultTiles(),
     layoutMode: 'auto',
     paletteStyle: 'reference-vibrant',
@@ -218,7 +130,7 @@ export function createDefaultConfig(): GlobeConfig {
       preset: 'studio-top-side',
       ...LIGHTING_PRESETS['studio-top-side'],
     },
-    idleSpinSpeed: 0.12,
+    idleSpinSpeed: 0,
     idleSpinDirection: 1,
     idleSpinPitch: 0,
     showTileLabelsOnHover: true,

@@ -107,12 +107,12 @@ function drawMonogram(
   const trimmed = text.trim().slice(0, 5) || 'A';
   const fontSize =
     trimmed.length === 1
-      ? 216
+      ? 162
       : trimmed.length === 2
-        ? 168
+        ? 126
         : trimmed.length === 3
-          ? 126
-          : 100;
+          ? 94
+          : 76;
 
   withAspectCorrection(ctx, size, surfaceAspect, () => {
     ctx.fillStyle = fgColor;
@@ -127,7 +127,7 @@ function drawMonogram(
 }
 
 export function createStructuralTileTexture(): THREE.CanvasTexture {
-  const size = 256;
+  const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -141,7 +141,7 @@ export function createStructuralTileTexture(): THREE.CanvasTexture {
 }
 
 export function createTileTexture(tile: TileItem, surfaceAspect = 1): THREE.CanvasTexture {
-  const size = 512;
+  const size = 384;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
@@ -168,7 +168,7 @@ export function createTileTexture(tile: TileItem, surfaceAspect = 1): THREE.Canv
     loadImage(tile.iconDataUrl)
       .then((img) => {
         paintBaseSurface(ctx, size, tile.color, false);
-        const pad = 118;
+        const pad = 88;
         const maxDim = size - pad * 2;
         const scale = Math.min(maxDim / (img.width || maxDim), maxDim / (img.height || maxDim));
         const w = (img.width || maxDim) * scale;
@@ -200,7 +200,7 @@ export function createTileTexture(tile: TileItem, surfaceAspect = 1): THREE.Canv
     loadImage(svgUrl)
       .then((img) => {
         paintBaseSurface(ctx, size, tile.color, false);
-        const pad = 136;
+        const pad = 102;
         const targetSize = size - pad * 2;
         withAspectCorrection(ctx, size, surfaceAspect, () => {
           ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';

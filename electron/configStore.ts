@@ -5,6 +5,17 @@ import type { GlobeConfig } from '../src/shared/types';
 import { createDefaultConfig } from '../src/shared/palette';
 
 const CONFIG_FILENAME = 'globe-config.json';
+const LEGACY_DEFAULT_TILE_IDS = new Set([
+  'tile-1',
+  'tile-2',
+  'tile-3',
+  'tile-4',
+  'tile-5',
+  'tile-6',
+  'tile-7',
+  'tile-8',
+  'tile-9',
+]);
 
 function getConfigPath(): string {
   return path.join(app.getPath('userData'), CONFIG_FILENAME);
@@ -30,11 +41,13 @@ export function loadConfig(): GlobeConfig {
       tiles: Array.isArray(parsed.tiles) ? parsed.tiles : defaults.tiles,
     };
 
-    // Migrate v1 configs to v2 defaults (desktop-only behind windows, center launch)
-    if (!parsed.configVersion || parsed.configVersion < 2) {
-      merged.configVersion = 2;
+    // Migrate pre-v3 configs: remove shipped default shortcuts and pause idle spin by default
+    if (!parsed.configVersion || parsed.configVersion < 3) {
+      merged.configVersion = 3;
       merged.alwaysOnTop = false;
       merged.launchAtCenterOnStart = true;
+      merged.idleSpinSpeed = 0;
+      merged.tiles = merged.tiles.filter((t) => !LEGACY_DEFAULT_TILE_IDS.has(t.id));
       saveConfig(merged);
     }
 
@@ -51,7 +64,7 @@ export function saveConfig(config: GlobeConfig): GlobeConfig {
     fs.mkdirSync(dir, { recursive: true });
   }
   const tmpPath = `${filePath}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify({ ...config, configVersion: 2 }, null, 2), 'utf-8');
+  fs.writeFileSync(tmpPath, JSON.stringify({ ...config, configVersion: 3 }, null, 2), 'utf-8');
   fs.renameSync(tmpPath, filePath);
-  return { ...config, configVersion: 2 };
+  return { ...config, configVersion: 3 };
 }

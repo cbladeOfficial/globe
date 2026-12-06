@@ -210,6 +210,7 @@ function createGlobeWindow(): void {
     alwaysOnTop: currentConfig.alwaysOnTop,
     backgroundColor: '#00000000',
     show: false,
+    paintWhenInitiallyHidden: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -232,12 +233,24 @@ function createGlobeWindow(): void {
     if (currentConfig.slideOutOnLaunch) {
       globeWindow.webContents.send('globe:replay-slide-out');
     }
-    // Defer auxiliary context menu creation until after the globe is visible for fast boot
+    // Defer tray, shortcuts, and auxiliary context menu until after the globe is visible for fast boot
+    setTimeout(() => {
+      if (!tray) createTray();
+      registerAllShortcuts();
+      try {
+        const osAuto = getAutoStartEnabled();
+        if (osAuto !== currentConfig.autoStart && app.isPackaged) {
+          currentConfig = saveConfig({ ...currentConfig, autoStart: osAuto });
+        }
+      } catch {
+        // Ignore login item read issues in unpackaged environments
+      }
+    }, 80);
     setTimeout(() => {
       if (!menuWindow || menuWindow.isDestroyed()) {
         createMenuWindow();
       }
-    }, 600);
+    }, 450);
   });
 
   globeWindow.on('closed', () => {
@@ -821,19 +834,8 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     currentConfig = loadConfig();
-    try {
-      const osAuto = getAutoStartEnabled();
-      if (osAuto !== currentConfig.autoStart && app.isPackaged) {
-        currentConfig = saveConfig({ ...currentConfig, autoStart: osAuto });
-      }
-    } catch {
-      // Ignore login item read issues in unpackaged environments
-    }
-
     registerIpcHandlers();
     createGlobeWindow();
-    createTray();
-    registerAllShortcuts();
 
     app.on('activate', () => {
       showGlobeAndSlideOut();
