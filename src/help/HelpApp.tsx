@@ -143,13 +143,13 @@ export const HelpApp: React.FC = () => {
           <section className="help-card">
             <div className="help-card-head">
               <Grid2x2 size={15} strokeWidth={1.75} className="lucide-icon" />
-              <h2>Square & Brick Tile Layouts</h2>
+              <h2>Square, Brick & Overflow Capacity</h2>
             </div>
             <p className="help-body">
-              Tiles wrap onto the sphere as curved square patches. When the tile count is a perfect
-              square (4, 9, 16, 25), Auto mode arranges them into an aligned square grid. Any other
-              count automatically staggers alternating rows into a brick layout. You can also force
-              Square or Brick manually in the context menu or Studio.
+              Tiles wrap onto the sphere across up to 5 rings and 12 columns (60 readable tiles max).
+              Perfect-square counts (4, 9, 16, 25) align into square grids; other counts stagger
+              into a brick layout. Any shortcuts beyond 60 (or unpinned in Studio) remain in the
+              searchable index for instant launch via the centered search box.
             </p>
           </section>
 

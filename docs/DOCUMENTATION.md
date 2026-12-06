@@ -37,6 +37,7 @@ Each tile is generated as a curved 3D spherical patch with beveled side skirts o
   - Perfect-square tile counts (`1`, `4`, `9`, `16`, `25`, ...) arrange into aligned vertical and horizontal grids.
   - Non-square counts (`5`, `6`, `7`, `8`, `10`, `11`, ...) distribute symmetrically across rows and offset alternating rows by half a tile width for a brick layout.
 - **Manual Overrides**: Force **Square** or **Brick** at any time from the macOS-style right-click context menu or the **Grid Mode** toggle in **Globe Studio**.
+- **Adaptive Density & Search-First Overflow**: The 3D sphere displays up to `60` pinned tiles (`5` rings x `12` columns) so icons stay readable. Any additional shortcuts beyond `60`—or shortcuts explicitly unpinned via the Pin toggle in Studio—stay in the search index and launch instantly through the centered search bar (`Ctrl+Shift+Space`).
 
 ---
 

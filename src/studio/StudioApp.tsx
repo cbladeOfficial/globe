@@ -16,6 +16,8 @@ import {
   Monitor,
   MoveHorizontal,
   Palette,
+  Pin,
+  PinOff,
   Play,
   Plus,
   RefreshCw,
@@ -45,7 +47,7 @@ import {
   searchOnlineStockIcons,
   type OnlineIconResult,
 } from '../shared/stockIcons';
-import { computeGlobeLayout } from '../shared/tileLayout';
+import { computeGlobeLayout, MAX_SPHERE_TILES } from '../shared/tileLayout';
 import type {
   GlobeConfig,
   LayoutMode,
@@ -86,6 +88,7 @@ export const StudioApp: React.FC = () => {
   const [onlineState, setOnlineState] = useState<'idle' | 'loading' | 'error' | 'success'>('idle');
   const [onlineError, setOnlineError] = useState<string | null>(null);
   const [testStatus, setTestStatus] = useState<string | null>(null);
+  const [tileFilterQuery, setTileFilterQuery] = useState('');
   const [dropActive, setDropActive] = useState(false);
   const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+Shift+Space');
   const [resetShortcutDraft, setResetShortcutDraft] = useState('CommandOrControl+Shift+R');
@@ -161,6 +164,17 @@ export const StudioApp: React.FC = () => {
     () => computeGlobeLayout(config.tiles, config.layoutMode),
     [config.tiles, config.layoutMode]
   );
+
+  const filteredSidebarTiles = useMemo(() => {
+    const q = tileFilterQuery.trim().toLowerCase();
+    if (!q) return config.tiles;
+    return config.tiles.filter(
+      (t) =>
+        t.label.toLowerCase().includes(q) ||
+        t.target.toLowerCase().includes(q) ||
+        t.kind.toLowerCase().includes(q)
+    );
+  }, [config.tiles, tileFilterQuery]);
 
   const persistConfig = async (next: GlobeConfig) => {
     setConfig(next);
@@ -463,30 +477,60 @@ export const StudioApp: React.FC = () => {
               </div>
             </div>
 
+            <div className="sidebar-capacity-row">
+              <span>
+                {layoutSummary.sphereTileIds.size} / {MAX_SPHERE_TILES} on sphere
+              </span>
+              {layoutSummary.overflowTiles.length > 0 && (
+                <span className="capacity-overflow-pill">
+                  +{layoutSummary.overflowTiles.length} search-only
+                </span>
+              )}
+            </div>
+
+            {config.tiles.length > 6 && (
+              <div className="sidebar-filter-wrap">
+                <Search size={13} strokeWidth={1.75} className="sidebar-filter-ico" />
+                <input
+                  type="text"
+                  className="sidebar-filter-input"
+                  value={tileFilterQuery}
+                  placeholder="Filter shortcuts..."
+                  onChange={(e) => setTileFilterQuery(e.target.value)}
+                />
+              </div>
+            )}
+
             <div className="tile-list">
-              {config.tiles.length === 0 ? (
+              {filteredSidebarTiles.length === 0 ? (
                 <div className="empty-sidebar-note">
-                  No tiles yet. Click Add Tile or drop an application shortcut anywhere here.
+                  {config.tiles.length === 0
+                    ? 'No tiles yet. Click Add Tile or drop an application shortcut anywhere here.'
+                    : 'No shortcuts matched your filter.'}
                 </div>
               ) : (
-                config.tiles.map((tile, idx) => (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    className={`tile-list-item ${selectedTile?.id === tile.id ? 'is-selected' : ''}`}
-                    onClick={() => setSelectedTileId(tile.id)}
-                  >
-                    <span className="tile-mini-swatch" style={{ backgroundColor: tile.color }}>
-                      {renderTilePreviewContent(tile)}
-                    </span>
-                    <span className="tile-list-info">
-                      <span className="tile-list-name">{tile.label}</span>
-                      <span className="tile-list-sub">
-                        #{idx + 1} {tile.kind}
+                filteredSidebarTiles.map((tile, idx) => {
+                  const isOnSphere = layoutSummary.sphereTileIds.has(tile.id);
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      className={`tile-list-item ${selectedTile?.id === tile.id ? 'is-selected' : ''}`}
+                      onClick={() => setSelectedTileId(tile.id)}
+                    >
+                      <span className="tile-mini-swatch" style={{ backgroundColor: tile.color }}>
+                        {renderTilePreviewContent(tile)}
                       </span>
-                    </span>
-                  </button>
-                ))
+                      <span className="tile-list-info">
+                        <span className="tile-list-name">{tile.label}</span>
+                        <span className="tile-list-sub">
+                          #{idx + 1} {tile.kind}
+                          {!isOnSphere ? ' · search-only' : ''}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
               )}
             </div>
 
@@ -530,6 +574,26 @@ export const StudioApp: React.FC = () => {
                       <div className="tile-order-actions">
                         <button
                           type="button"
+                          className={`icon-btn ${selectedTile.pinned === false ? '' : 'is-pinned'}`}
+                          title={
+                            selectedTile.pinned === false
+                              ? 'Pin to 3D sphere'
+                              : 'Unpin (keep in search index only)'
+                          }
+                          onClick={() =>
+                            updateSelectedTile({
+                              pinned: selectedTile.pinned === false ? true : false,
+                            })
+                          }
+                        >
+                          {selectedTile.pinned === false ? (
+                            <PinOff size={14} strokeWidth={1.75} />
+                          ) : (
+                            <Pin size={14} strokeWidth={1.75} />
+                          )}
+                        </button>
+                        <button
+                          type="button"
                           className="icon-btn"
                           title="Move earlier"
                           onClick={() => handleMoveTile(selectedTile.id, -1)}
@@ -562,6 +626,13 @@ export const StudioApp: React.FC = () => {
                         </button>
                       </div>
                     </div>
+                    {!layoutSummary.sphereTileIds.has(selectedTile.id) && (
+                      <div className="inline-status-msg">
+                        {selectedTile.pinned === false
+                          ? 'Unpinned: available via Search (Ctrl+Shift+Space). Click Pin to show on the sphere.'
+                          : `Sphere cap (${MAX_SPHERE_TILES}) reached: move this shortcut up or unpin another tile to show it on the sphere.`}
+                      </div>
+                    )}
                     {testStatus && <div className="inline-status-msg">{testStatus}</div>}
                   </div>
                 </section>

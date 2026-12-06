@@ -141,7 +141,9 @@ export const MenuApp: React.FC = () => {
           GLOBE
         </span>
         <span className="mac-menu-meta">
-          {config.tiles.length} {config.tiles.length === 1 ? 'tile' : 'tiles'}
+          {config.tiles.length > 60
+            ? `60 + ${config.tiles.length - 60}`
+            : `${config.tiles.length} ${config.tiles.length === 1 ? 'tile' : 'tiles'}`}
         </span>
       </div>
 

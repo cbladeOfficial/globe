@@ -179,6 +179,8 @@
 
 .macos-search-results {
   width: calc(100% - 53px);
+  max-height: 220px;
+  overflow-y: auto;
   padding: 5px;
   border-radius: 11px;
   background: rgba(20, 22, 28, 0.92);
@@ -240,6 +242,16 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.macos-result-overflow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-transform: uppercase;
+  color: #f6c47d;
+  background: rgba(212, 136, 42, 0.16);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 .macos-result-kind {

@@ -198,6 +198,52 @@
   color: #f6c47d;
 }
 
+.sidebar-capacity-row {
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.capacity-overflow-pill {
+  color: #f6c47d;
+  background: var(--accent-copper-dim);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.sidebar-filter-wrap {
+  position: relative;
+  padding: 8px 8px 2px;
+  display: flex;
+  align-items: center;
+}
+
+.sidebar-filter-ico {
+  position: absolute;
+  left: 17px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.sidebar-filter-input {
+  width: 100%;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  padding: 6px 10px 6px 28px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.sidebar-filter-input:focus {
+  border-color: var(--accent-copper);
+}
+
 .tile-list {
   flex: 1;
   overflow-y: auto;
@@ -416,6 +462,11 @@
   background: var(--bg-elevated);
   color: var(--text-primary);
   border-color: var(--border-strong);
+}
+
+.icon-btn.is-pinned {
+  color: #f6c47d;
+  border-color: rgba(212, 136, 42, 0.45);
 }
 
 .icon-btn.is-danger:hover {

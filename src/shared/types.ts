@@ -16,6 +16,8 @@ export interface TileItem {
   textGlyph?: string;
   color: string;
   textColor?: string;
+  /** Whether tile is eligible to appear on the 3D sphere (false = search-only) */
+  pinned?: boolean;
 }
 
 export type LightingPreset =

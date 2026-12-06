@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft, Search, X } from 'lucide-react';
 import { createDefaultConfig } from '../shared/palette';
+import { computeGlobeLayout, MAX_SPHERE_TILES } from '../shared/tileLayout';
 import type { GlobeConfig, TileItem } from '../shared/types';
 import { GlobeCanvas } from './GlobeCanvas';
 import './globe.css';
@@ -138,17 +139,29 @@ export const GlobeApp: React.FC = () => {
     [searchOpen]
   );
 
+  const layoutInfo = useMemo(
+    () => computeGlobeLayout(config.tiles, config.layoutMode),
+    [config.tiles, config.layoutMode]
+  );
+
   const matchingTiles = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return [];
-    return config.tiles
-      .filter(
-        (t) =>
-          t.label.toLowerCase().includes(q) ||
-          t.target.toLowerCase().includes(q) ||
-          t.kind.toLowerCase().includes(q)
-      )
-      .slice(0, 5);
+    const scored: Array<{ tile: TileItem; score: number }> = [];
+    for (const t of config.tiles) {
+      const label = t.label.toLowerCase();
+      const target = t.target.toLowerCase();
+      const kind = t.kind.toLowerCase();
+      if (label.startsWith(q)) {
+        scored.push({ tile: t, score: 0 });
+      } else if (label.includes(q)) {
+        scored.push({ tile: t, score: 1 });
+      } else if (target.includes(q) || kind.includes(q)) {
+        scored.push({ tile: t, score: 2 });
+      }
+    }
+    scored.sort((a, b) => a.score - b.score);
+    return scored.slice(0, 8).map((s) => s.tile);
   }, [config.tiles, searchQuery]);
 
   useEffect(() => {
@@ -250,7 +263,11 @@ export const GlobeApp: React.FC = () => {
                 type="text"
                 className="macos-search-input"
                 value={searchQuery}
-                placeholder="Search tiles or run command..."
+                placeholder={
+                  config.tiles.length > MAX_SPHERE_TILES
+                    ? `Search all ${config.tiles.length} shortcuts or run command...`
+                    : 'Search tiles or run command...'
+                }
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
               />
@@ -277,24 +294,28 @@ export const GlobeApp: React.FC = () => {
           {searchQuery.trim().length > 0 && (
             <div className="macos-search-results" role="listbox">
               {matchingTiles.length > 0 ? (
-                matchingTiles.map((tile, idx) => (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    role="option"
-                    aria-selected={idx === activeResultIdx}
-                    className={`macos-result-item ${idx === activeResultIdx ? 'is-active' : ''}`}
-                    onMouseEnter={() => setActiveResultIdx(idx)}
-                    onClick={() => executeSearchSelection(tile)}
-                  >
-                    <span
-                      className="macos-result-swatch"
-                      style={{ backgroundColor: tile.color }}
-                    />
-                    <span className="macos-result-label">{tile.label}</span>
-                    <span className="macos-result-kind">{tile.kind}</span>
-                  </button>
-                ))
+                matchingTiles.map((tile, idx) => {
+                  const isOnSphere = layoutInfo.sphereTileIds.has(tile.id);
+                  return (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      role="option"
+                      aria-selected={idx === activeResultIdx}
+                      className={`macos-result-item ${idx === activeResultIdx ? 'is-active' : ''}`}
+                      onMouseEnter={() => setActiveResultIdx(idx)}
+                      onClick={() => executeSearchSelection(tile)}
+                    >
+                      <span
+                        className="macos-result-swatch"
+                        style={{ backgroundColor: tile.color }}
+                      />
+                      <span className="macos-result-label">{tile.label}</span>
+                      {!isOnSphere && <span className="macos-result-overflow">index</span>}
+                      <span className="macos-result-kind">{tile.kind}</span>
+                    </button>
+                  );
+                })
               ) : (
                 <button
                   type="button"

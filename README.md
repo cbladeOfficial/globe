@@ -22,7 +22,7 @@ Globe lives on your desktop behind open application windows (or optionally pinne
 
 - **Desktop-Only Presence**: Launches centered on screen and stays behind active windows by default, keeping your workspace unobstructed.
 - **360-Degree Spin and Vertical-Axis Rotate**: Left-click and drag to spin freely in any direction; hold `Alt + Right Click + Drag` to spin horizontally around the vertical axis. Adjust speed, tilt, and spin direction (left, right, pause, reverse) in Settings.
-- **Square Grid and Brick Tile Layouts**: Perfect-square tile counts (`4`, `9`, `16`, `25`) arrange into aligned square grids; non-square counts automatically stagger alternating rows into a brick pattern.
+- **Square Grid, Brick Layout, and Search Overflow**: Perfect-square tile counts (`4`, `9`, `16`, `25`) arrange into aligned square grids; non-square counts stagger into a brick pattern. Up to `60` pinned tiles (`5 rings x 12 columns`) sit on the sphere, while any unpinned or overflow shortcuts remain indexed for instant launch via the centered search bar.
 - **Directional Lighting**: Light the top, left side, right side, or both sides, or adjust angle, brightness, and tint without any outer shadow halo.
 - **Centered Search Overlay**: Summon a frosted search box and close button directly across the sphere center via keyboard shortcut or the right-click menu.
 - **Flexible Icon Sources and Colors**: Extract native `.exe`, `.lnk`, or `.app` icons, upload custom images, use bold text monograms, pick from built-in vector icons, or search online via Iconify. Randomize tile colors in Vibrant or Dark shades.

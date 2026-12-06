@@ -1,5 +1,8 @@
 import type { LayoutMode, TileItem } from './types';
 
+/** Maximum readable tiles displayed simultaneously on the 3D sphere (5 rings x 12 columns) */
+export const MAX_SPHERE_TILES = 60;
+
 export interface SphericalTileSlot {
   /** Angular center longitude in radians (0 = front +Z face) */
   thetaCenter: number;
@@ -24,6 +27,8 @@ export interface ComputedGlobeLayout {
   rows: number;
   colsAround: number;
   slots: SphericalTileSlot[];
+  sphereTileIds: Set<string>;
+  overflowTiles: TileItem[];
   summaryLabel: string;
 }
 
@@ -34,14 +39,53 @@ export function isPerfectSquare(n: number): boolean {
 }
 
 /**
- * Distributes N user tiles into balanced row counts for brick or square arrangements.
- * Example for N=7 -> [2, 3, 2], N=10 -> [3, 4, 3], N=5 -> [2, 3], N=9 (square) -> [3, 3, 3].
+ * Partitions all shortcuts into tiles shown on the 3D sphere (pinned, up to MAX_SPHERE_TILES)
+ * and overflow/search-only tiles accessible via the centered search bar.
  */
-function distributeRows(count: number, mode: 'square' | 'brick'): number[] {
+export function partitionSphereAndOverflowTiles(tiles: TileItem[]): {
+  sphereTiles: TileItem[];
+  overflowTiles: TileItem[];
+} {
+  const sphereTiles: TileItem[] = [];
+  const overflowTiles: TileItem[] = [];
+
+  for (const tile of tiles) {
+    if (tile.pinned !== false && sphereTiles.length < MAX_SPHERE_TILES) {
+      sphereTiles.push(tile);
+    } else {
+      overflowTiles.push(tile);
+    }
+  }
+
+  return { sphereTiles, overflowTiles };
+}
+
+/**
+ * Distributes N sphere tiles into balanced row counts across up to 5 equatorial/mid-latitude rings
+ * and up to 12 columns per ring so every tile stays readable and ~1:1 square.
+ */
+function distributeRows(count: number, mode: 'square' | 'brick', maxCols: number): number[] {
   if (count <= 0) return [];
   if (count === 1) return [1];
   if (count === 2) return [2];
   if (count === 3) return mode === 'brick' ? [2, 1] : [3];
+
+  // For larger counts (> 25) or when square side exceeds 5 rings, fill up to 5 balanced rings
+  if (count > 25) {
+    const rows = 5;
+    const base = Math.floor(count / rows);
+    const extra = count % rows;
+    const result = new Array(rows).fill(Math.min(maxCols, base));
+    const mid = Math.floor(rows / 2);
+    for (let i = 0; i < extra; i++) {
+      const offset = i % 2 === 0 ? Math.floor(i / 2) : -Math.ceil(i / 2);
+      const idx = Math.max(0, Math.min(rows - 1, mid + offset));
+      if (result[idx] < maxCols) {
+        result[idx] += 1;
+      }
+    }
+    return result;
+  }
 
   if (mode === 'square') {
     const side = Math.ceil(Math.sqrt(count));
@@ -56,15 +100,13 @@ function distributeRows(count: number, mode: 'square' | 'brick'): number[] {
     return result;
   }
 
-  // Brick mode: balanced rows where alternating rows differ by 1 (e.g. 2-3-2, 3-4-3)
-  // or equal rows offset by 0.5 tile width
+  // Brick mode (4..25): balanced symmetric rows where alternating rows shift by 0.5 column
   const approxRows = Math.max(2, Math.round(Math.sqrt(count * 0.85)));
   const clampedRows = Math.min(approxRows, 5);
   const base = Math.floor(count / clampedRows);
   const extra = count % clampedRows;
 
   const result: number[] = new Array(clampedRows).fill(base);
-  // Center the extra tiles on middle rows for symmetric brick silhouette
   const mid = Math.floor(clampedRows / 2);
   for (let i = 0; i < extra; i++) {
     const offset = i % 2 === 0 ? Math.floor(i / 2) : -Math.ceil(i / 2);
@@ -72,24 +114,20 @@ function distributeRows(count: number, mode: 'square' | 'brick'): number[] {
     result[idx] += 1;
   }
 
-  // If all rows happened to be equal (e.g., 6 -> [3, 3]), that is still valid brick
-  // because odd rows get a +0.5 column stagger!
   return result.filter((n) => n > 0);
 }
 
 /**
- * Builds a complete 360-degree spherical tile mosaic.
- * Active app/command tiles sit front-and-center (or wrap cleanly for large counts),
- * arranged in a crisp square grid when count is a perfect square (or square forced)
- * and a staggered brick layout when not a perfect square.
- * All remaining equatorial/mid-latitude faces are completed with dark structural tiles
- * so spinning the globe 360 degrees always reveals a cohesive architectural sphere.
+ * Builds a complete 360-degree spherical tile mosaic using adaptive ring density up to MAX_SPHERE_TILES.
+ * Any additional or unpinned shortcuts remain indexed for instant search launch.
  */
 export function computeGlobeLayout(
   tiles: TileItem[],
   layoutMode: LayoutMode
 ): ComputedGlobeLayout {
-  const count = tiles.length;
+  const { sphereTiles, overflowTiles } = partitionSphereAndOverflowTiles(tiles);
+  const count = sphereTiles.length;
+
   const resolvedMode: 'square' | 'brick' =
     layoutMode === 'auto'
       ? isPerfectSquare(count) || count === 0
@@ -97,49 +135,44 @@ export function computeGlobeLayout(
         : 'brick'
       : layoutMode;
 
-  const activeRowCounts = distributeRows(count, resolvedMode);
-  const maxActiveCols = activeRowCounts.length > 0 ? Math.max(...activeRowCounts) : 3;
-
-  // Determine how many columns wrap around 360 degrees so each tile keeps ~1:1 spherical aspect
-  // With 12 columns (30deg each) and 5 rings across +-72deg (28.8deg each), equator tiles are ~1:1 square
-  const colsAround = Math.max(11, Math.min(14, maxActiveCols >= 7 ? maxActiveCols + 4 : 12));
-  const totalRings = Math.max(activeRowCounts.length, 5);
+  const colsAround = 12;
+  const totalRings = 5;
+  const activeRowCounts = distributeRows(count, resolvedMode, colsAround);
 
   const thetaStep = (Math.PI * 2) / colsAround;
-  // Span latitudes from -72 deg to +72 deg (leaving clean polar caps)
+  // Span latitudes from -72 deg to +72 deg (144 deg / 5 = 28.8 deg per ring; 30 x 28.8 ~ 1:1 square)
   const maxLat = (72 * Math.PI) / 180;
   const phiStep = (maxLat * 2) / totalRings;
 
   const startActiveRing = Math.floor((totalRings - activeRowCounts.length) / 2);
 
-  // Build ring -> column -> tile lookup
   const slotAssignment = new Map<string, TileItem>();
+  const sphereTileIds = new Set<string>();
   let tileCursor = 0;
 
   for (let r = 0; r < activeRowCounts.length; r++) {
     const ringIdx = startActiveRing + r;
     const rowLen = activeRowCounts[r];
-    // Center row horizontally around column 0 (front face theta = 0)
     const startCol = -Math.floor((rowLen - 1) / 2);
     for (let c = 0; c < rowLen; c++) {
-      if (tileCursor < tiles.length) {
+      if (tileCursor < sphereTiles.length) {
         const wrappedCol = ((startCol + c) % colsAround + colsAround) % colsAround;
-        slotAssignment.set(`${ringIdx}:${wrappedCol}`, tiles[tileCursor]);
+        const assigned = sphereTiles[tileCursor];
+        slotAssignment.set(`${ringIdx}:${wrappedCol}`, assigned);
+        sphereTileIds.add(assigned.id);
         tileCursor++;
       }
     }
   }
 
   const slots: SphericalTileSlot[] = [];
-  const gapFactor = 0.91; // Crisp recessed grout gap between tiles
+  const gapFactor = 0.91;
 
   for (let ring = 0; ring < totalRings; ring++) {
-    // Ring 0 is top (positive latitude), ring totalRings-1 is bottom (negative latitude)
     const phiCenter = maxLat - (ring + 0.5) * phiStep;
     const isStaggeredRow = resolvedMode === 'brick' && ring % 2 === 1;
     const brickShift = isStaggeredRow ? thetaStep * 0.5 : 0;
 
-    // Slight horizontal centering correction for even-column active rows when in square mode
     const activeIdx = ring - startActiveRing;
     const activeCount =
       activeIdx >= 0 && activeIdx < activeRowCounts.length ? activeRowCounts[activeIdx] : 0;
@@ -151,7 +184,6 @@ export function computeGlobeLayout(
           : 0;
 
     for (let col = 0; col < colsAround; col++) {
-      // Signed column index around 0
       const signedCol = col <= colsAround / 2 ? col : col - colsAround;
       const thetaCenter = signedCol * thetaStep + brickShift + evenCenterShift;
       const assigned = slotAssignment.get(`${ring}:${col}`) ?? null;
@@ -173,16 +205,25 @@ export function computeGlobeLayout(
     }
   }
 
+  const baseLabel =
+    count === 0
+      ? 'Empty Sphere'
+      : resolvedMode === 'square'
+        ? `Square Grid (${activeRowCounts.join('x')})`
+        : `Brick Layout (${activeRowCounts.join(' / ')})`;
+
   const summaryLabel =
-    resolvedMode === 'square'
-      ? `Square Grid (${activeRowCounts.join('x') || '0'})`
-      : `Brick Layout (${activeRowCounts.join(' / ') || '0'})`;
+    overflowTiles.length > 0
+      ? `${baseLabel} + ${overflowTiles.length} Search-Only`
+      : baseLabel;
 
   return {
     modeUsed: resolvedMode,
     rows: totalRings,
     colsAround,
     slots,
+    sphereTileIds,
+    overflowTiles,
     summaryLabel,
   };
 }
