@@ -31,6 +31,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Linux RPM packager
+        if: matrix.os == 'ubuntu-latest'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - run: ${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         with:

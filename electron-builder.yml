@@ -45,6 +45,11 @@ mac:
 linux:
   icon: build/icon.png
   category: Utility
+  maintainer: cbladeOfficial <66473206+cbladeOfficial@users.noreply.github.com>
+  desktop:
+    entry:
+      Name: Globe
+      StartupWMClass: globe-launcher
   target:
     - target: AppImage
       arch:
