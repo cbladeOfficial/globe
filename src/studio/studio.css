@@ -957,6 +957,37 @@ input[type='color'] {
   flex-shrink: 0;
 }
 
+.ota-status-card {
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: var(--bg-obsidian);
+  border: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.ota-status-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ota-version-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #f6c47d;
+  background: var(--accent-copper-dim);
+  padding: 2px 7px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.ota-status-msg {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
 .controls-cheat-card {
   margin-top: 12px;
   padding: 12px;

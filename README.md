@@ -26,6 +26,7 @@ Globe lives on your desktop behind open application windows (or optionally pinne
 - **Directional Lighting**: Light the top, left side, right side, or both sides, or adjust angle, brightness, and tint without any outer shadow halo.
 - **Centered Search Overlay**: Summon a frosted search box and close button directly across the sphere center via keyboard shortcut or the right-click menu.
 - **Flexible Icon Sources and Colors**: Extract native `.exe`, `.lnk`, or `.app` icons, upload custom images, use bold text monograms, pick from built-in vector icons, or search online via Iconify. Randomize tile colors in Vibrant or Dark shades.
+- **Automatic OTA Updates**: Installed desktop builds check GitHub Releases in the background, download updates automatically, and install on restart. You can enable or disable Automatic OTA Updates or check manually from **Globe Studio > Desktop** or the system tray.
 - **Local Offline Help Page**: Press `Ctrl+Shift+H` (`Cmd+Shift+H` on macOS), `F1`, or choose **Help & Shortcuts** from the right-click menu.
 
 ---

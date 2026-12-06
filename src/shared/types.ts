@@ -52,6 +52,7 @@ export interface GlobeConfig {
   alwaysOnTop: boolean;
   launchAtCenterOnStart: boolean;
   autoStart: boolean;
+  autoUpdate: boolean;
   slideOutOnLaunch: boolean;
   slideDurationMs: number;
   lighting: LightingConfig;
@@ -64,6 +65,22 @@ export interface GlobeConfig {
   resetRotationShortcut: string;
   helpShortcut: string;
   exitShortcut: string;
+}
+
+export interface OtaUpdateStatus {
+  state:
+    | 'idle'
+    | 'disabled'
+    | 'checking'
+    | 'available'
+    | 'not-available'
+    | 'downloading'
+    | 'downloaded'
+    | 'error';
+  currentVersion: string;
+  version?: string;
+  progress?: number;
+  message?: string;
 }
 
 export interface ContextMenuPayload {

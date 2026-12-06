@@ -182,13 +182,15 @@ export const HelpApp: React.FC = () => {
           <section className="help-card">
             <div className="help-card-head">
               <Monitor size={15} strokeWidth={1.75} className="lucide-icon" />
-              <h2>Desktop Visibility & Sizing</h2>
+              <h2>Desktop Visibility, Sizing & OTA Updates</h2>
             </div>
             <p className="help-body">
               By default, Globe opens at the center of your primary screen, stays behind active
               windows on your desktop, and resizes smoothly via the Desktop settings tab in Studio
               (140 px to 480 px). Enable Auto-Start with Desktop in Studio or the context menu to
-              launch automatically at sign-in.
+              launch automatically at sign-in. Automatic OTA updates check GitHub Releases in the
+              background and install on restart; you can turn Automatic OTA Updates on or off or
+              check manually under Globe Studio &gt; Desktop.
             </p>
           </section>
         </div>

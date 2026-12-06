@@ -24,6 +24,7 @@ const DEFAULT_CONFIG = {
   alwaysOnTop: false,
   launchAtCenterOnStart: true,
   autoStart: false,
+  autoUpdate: true,
   slideOutOnLaunch: false,
   slideDurationMs: 460,
   lighting: {
@@ -51,6 +52,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 app.whenReady().then(async () => {
   ipcMain.handle('globe:get-config', () => DEFAULT_CONFIG);
   ipcMain.handle('globe:save-config', (_e, cfg) => cfg);
+  ipcMain.handle('globe:get-update-status', () => ({ state: 'idle', currentVersion: '1.0.0' }));
   ipcMain.on('globe:set-ignore-mouse', () => {});
   ipcMain.on('menu:resize', () => {});
 

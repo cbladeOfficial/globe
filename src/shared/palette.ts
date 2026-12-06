@@ -124,6 +124,7 @@ export function createDefaultConfig(): GlobeConfig {
     alwaysOnTop: false,
     launchAtCenterOnStart: true,
     autoStart: false,
+    autoUpdate: true,
     slideOutOnLaunch: true,
     slideDurationMs: 460,
     lighting: {

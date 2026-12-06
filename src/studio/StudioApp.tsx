@@ -7,6 +7,7 @@ import {
   Command,
   Compass,
   Crosshair,
+  Download,
   FolderOpen,
   Globe,
   Grid2x2,
@@ -52,6 +53,7 @@ import type {
   GlobeConfig,
   LayoutMode,
   LightingPreset,
+  OtaUpdateStatus,
   TileItem,
   TileLaunchKind,
 } from '../shared/types';
@@ -97,6 +99,10 @@ export const StudioApp: React.FC = () => {
   const [shortcutFeedback, setShortcutFeedback] = useState<{ ok: boolean; msg: string } | null>(
     null
   );
+  const [otaStatus, setOtaStatus] = useState<OtaUpdateStatus>({
+    state: 'idle',
+    currentVersion: '1.0.0',
+  });
 
   useEffect(() => {
     const api = window.globeAPI;
@@ -112,6 +118,9 @@ export const StudioApp: React.FC = () => {
         setSelectedTileId((prev) => prev ?? cfg.tiles[0].id);
       }
     });
+
+    api.getUpdateStatus().then(setOtaStatus);
+    const offOta = api.onUpdateStatus(setOtaStatus);
 
     const offCfg = api.onConfigUpdated((cfg) => {
       setConfig(cfg);
@@ -139,6 +148,7 @@ export const StudioApp: React.FC = () => {
     return () => {
       offCfg();
       offEdit();
+      offOta();
     };
   }, []);
 
@@ -1362,6 +1372,62 @@ export const StudioApp: React.FC = () => {
                     }
                   />
                 </label>
+
+                <label className="toggle-row">
+                  <div>
+                    <div className="toggle-title">Automatic OTA Updates</div>
+                    <div className="toggle-sub">
+                      Check and download new releases automatically in the background, installing on
+                      restart.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={config.autoUpdate !== false}
+                    onChange={async (e) => {
+                      const updated = await window.globeAPI?.toggleAutoUpdate(e.target.checked);
+                      if (updated) setConfig(updated);
+                    }}
+                  />
+                </label>
+
+                <div className="ota-status-card">
+                  <div className="ota-status-meta">
+                    <span className="ota-version-tag">v{otaStatus.currentVersion}</span>
+                    <span className="ota-status-msg">
+                      {otaStatus.message ||
+                        (config.autoUpdate !== false
+                          ? 'Automatic background updates active.'
+                          : 'Automatic updates disabled.')}
+                    </span>
+                  </div>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      disabled={otaStatus.state === 'checking' || otaStatus.state === 'downloading'}
+                      onClick={async () => {
+                        const res = await window.globeAPI?.checkForUpdates();
+                        if (res) setOtaStatus(res);
+                      }}
+                    >
+                      <RefreshCw size={13} strokeWidth={1.75} />
+                      <span>
+                        {otaStatus.state === 'checking' ? 'Checking...' : 'Check for Updates'}
+                      </span>
+                    </button>
+                    {otaStatus.state === 'downloaded' && (
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        onClick={() => window.globeAPI?.installUpdateNow()}
+                      >
+                        <Download size={13} strokeWidth={2} />
+                        <span>Restart & Install</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
             </section>
 

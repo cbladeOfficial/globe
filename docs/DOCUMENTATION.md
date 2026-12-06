@@ -11,7 +11,7 @@ Complete user and architecture reference for **Globe**, the 3D spherical desktop
 3. [Directional Lighting System](#directional-lighting-system)
 4. [Centered macOS Search Overlay](#centered-macos-search-overlay)
 5. [Tile Customization and Icon Sources](#tile-customization-and-icon-sources)
-6. [Auto-Start and System Tray](#auto-start-and-system-tray)
+6. [Auto-Start, OTA Updates, and System Tray](#auto-start-ota-updates-and-system-tray)
 7. [Project Architecture](#project-architecture)
 
 ---
@@ -89,11 +89,12 @@ Tile backgrounds can be randomized from the 9-color **Reference Vibrant** or **D
 
 ---
 
-## Auto-Start and System Tray
+## Auto-Start, OTA Updates, and System Tray
 
 - **Windows / macOS**: Uses Electron's `app.setLoginItemSettings` to register or remove desktop login startup.
 - **Linux**: Writes or removes `~/.config/autostart/globe-launcher.desktop`.
-- **System Tray**: Provides instant access to **Slide In Globe**, **Search Tiles & Commands**, **Reset Rotation**, **Open Globe Studio**, **Help & Shortcuts**, **Lighting Preset**, **Auto-Start**, and **Quit Globe**.
+- **Automatic OTA Updates**: Uses `electron-updater` against the GitHub Releases feed (`cbladeOfficial/globe`). Installed builds (`Globe-Setup` on Windows, `DMG`/`ZIP` on macOS, `AppImage` on Linux) check for updates quietly 6 seconds after startup and every 6 hours while running, downloading new releases in the background and applying them on restart. You can toggle **Automatic OTA Updates** on or off, trigger a manual **Check for Updates**, or click **Restart & Install** anytime in **Globe Studio > Desktop** or the system tray.
+- **System Tray**: Provides instant access to **Slide In Globe**, **Search Tiles & Commands**, **Reset Rotation**, **Open Globe Studio**, **Help & Shortcuts**, **Lighting Preset**, **Auto-Start**, **Automatic OTA Updates**, **Check for Updates**, and **Quit Globe**.
 
 ---
 
@@ -106,6 +107,7 @@ Globe/
 │   ├── preload.ts         # Context-isolated renderer bridge
 │   ├── launcher.ts        # Cross-platform app, URL, folder, command runner
 │   ├── autostart.ts       # Windows/macOS/Linux login item integration
+│   ├── updater.ts         # GitHub Releases automatic OTA updater
 │   └── configStore.ts     # Atomic JSON persistence and schema migration
 ├── src/
 │   ├── shared/            # Types, tile layout math, palettes, stock icons

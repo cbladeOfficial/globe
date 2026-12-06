@@ -47,6 +47,7 @@ export function loadConfig(): GlobeConfig {
       merged.alwaysOnTop = false;
       merged.launchAtCenterOnStart = true;
       merged.idleSpinSpeed = 0;
+      merged.autoUpdate = parsed.autoUpdate ?? true;
       merged.tiles = merged.tiles.filter((t) => !LEGACY_DEFAULT_TILE_IDS.has(t.id));
       saveConfig(merged);
     }

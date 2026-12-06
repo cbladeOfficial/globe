@@ -4,6 +4,7 @@ import type {
   ExtractedFileInfo,
   GlobeConfig,
   LaunchResult,
+  OtaUpdateStatus,
   TileItem,
 } from '../src/shared/types';
 
@@ -18,6 +19,7 @@ export interface GlobeAPI {
   onToggleSearch: (cb: () => void) => () => void;
   onMenuOpened: (cb: (payload: { config: GlobeConfig; hoveredTileId?: string | null }) => void) => () => void;
   onStudioEditTile: (cb: (tileId: string | null) => void) => () => void;
+  onUpdateStatus: (cb: (status: OtaUpdateStatus) => void) => () => void;
 
   launchTile: (tile: TileItem) => Promise<LaunchResult>;
   pickExecutableOrFile: () => Promise<ExtractedFileInfo | null>;
@@ -43,6 +45,10 @@ export interface GlobeAPI {
   minimizeHelp: () => void;
 
   toggleAutoStart: (enabled: boolean) => Promise<GlobeConfig>;
+  toggleAutoUpdate: (enabled: boolean) => Promise<GlobeConfig>;
+  getUpdateStatus: () => Promise<OtaUpdateStatus>;
+  checkForUpdates: () => Promise<OtaUpdateStatus>;
+  installUpdateNow: () => void;
   randomizeColors: () => Promise<GlobeConfig>;
   registerSearchShortcut: (accelerator: string) => Promise<{ ok: boolean; error?: string; config: GlobeConfig }>;
   registerShortcut: (
@@ -93,6 +99,11 @@ const api: GlobeAPI = {
     ipcRenderer.on('studio:edit-tile', handler);
     return () => ipcRenderer.removeListener('studio:edit-tile', handler);
   },
+  onUpdateStatus: (cb) => {
+    const handler = (_e: Electron.IpcRendererEvent, status: OtaUpdateStatus) => cb(status);
+    ipcRenderer.on('globe:update-status', handler);
+    return () => ipcRenderer.removeListener('globe:update-status', handler);
+  },
 
   launchTile: (tile) => ipcRenderer.invoke('globe:launch-tile', tile),
   pickExecutableOrFile: () => ipcRenderer.invoke('globe:pick-file'),
@@ -118,6 +129,10 @@ const api: GlobeAPI = {
   minimizeHelp: () => ipcRenderer.send('help:minimize'),
 
   toggleAutoStart: (enabled) => ipcRenderer.invoke('globe:toggle-autostart', enabled),
+  toggleAutoUpdate: (enabled) => ipcRenderer.invoke('globe:toggle-autoupdate', enabled),
+  getUpdateStatus: () => ipcRenderer.invoke('globe:get-update-status'),
+  checkForUpdates: () => ipcRenderer.invoke('globe:check-updates'),
+  installUpdateNow: () => ipcRenderer.send('globe:install-update'),
   randomizeColors: () => ipcRenderer.invoke('globe:randomize-colors'),
   registerSearchShortcut: (accelerator) =>
     ipcRenderer.invoke('globe:register-shortcut', 'search', accelerator),

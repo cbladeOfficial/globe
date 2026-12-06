@@ -14,8 +14,20 @@ import path from 'node:path';
 import { getAutoStartEnabled, setAutoStartEnabled } from './autostart';
 import { loadConfig, saveConfig } from './configStore';
 import { extractFileInfo, launchTile } from './launcher';
+import {
+  checkForUpdatesNow,
+  getOtaUpdateStatus,
+  initAutoUpdater,
+  quitAndInstallUpdate,
+  setAutoUpdateEnabled,
+} from './updater';
 import { LIGHTING_PRESETS, randomizeTilesFromReference } from '../src/shared/palette';
-import type { ContextMenuPayload, GlobeConfig, LightingPreset } from '../src/shared/types';
+import type {
+  ContextMenuPayload,
+  GlobeConfig,
+  LightingPreset,
+  OtaUpdateStatus,
+} from '../src/shared/types';
 import type { ShortcutRole } from './preload';
 
 const isDev = !app.isPackaged;
@@ -240,6 +252,12 @@ function createGlobeWindow(): void {
     setTimeout(() => {
       if (!tray) createTray();
       registerAllShortcuts();
+      initAutoUpdater(currentConfig.autoUpdate !== false, (status: OtaUpdateStatus) => {
+        if (studioWindow && !studioWindow.isDestroyed()) {
+          studioWindow.webContents.send('globe:update-status', status);
+        }
+        updateTrayMenu();
+      });
       try {
         const osAuto = getAutoStartEnabled();
         if (osAuto !== currentConfig.autoStart && app.isPackaged) {
@@ -502,6 +520,28 @@ function updateTrayMenu(): void {
         broadcastConfig(currentConfig);
       },
     },
+    {
+      label: 'Automatic OTA Updates',
+      type: 'checkbox',
+      checked: currentConfig.autoUpdate !== false,
+      click: (item) => {
+        currentConfig = saveConfig({ ...currentConfig, autoUpdate: item.checked });
+        setAutoUpdateEnabled(item.checked);
+        broadcastConfig(currentConfig);
+        updateTrayMenu();
+      },
+    },
+    getOtaUpdateStatus().state === 'downloaded'
+      ? {
+          label: `Restart to Install Update (v${getOtaUpdateStatus().version})`,
+          click: () => quitAndInstallUpdate(),
+        }
+      : {
+          label: 'Check for Updates',
+          click: () => {
+            void checkForUpdatesNow();
+          },
+        },
     { type: 'separator' },
     {
       label: 'Quit Globe',
@@ -534,7 +574,12 @@ function registerIpcHandlers(): void {
   ipcMain.handle('globe:save-config', (_e, next: GlobeConfig) => {
     const prevSize = currentConfig.globeSize;
     const prevAlwaysOnTop = currentConfig.alwaysOnTop;
+    const prevAutoUpdate = currentConfig.autoUpdate;
     currentConfig = saveConfig(next);
+
+    if (prevAutoUpdate !== currentConfig.autoUpdate) {
+      setAutoUpdateEnabled(currentConfig.autoUpdate !== false);
+    }
 
     if (globeWindow && !globeWindow.isDestroyed()) {
       if (prevSize !== currentConfig.globeSize) {
@@ -805,6 +850,22 @@ function registerIpcHandlers(): void {
     broadcastConfig(currentConfig);
     updateTrayMenu();
     return currentConfig;
+  });
+
+  ipcMain.handle('globe:toggle-autoupdate', (_e, enabled: boolean) => {
+    currentConfig = saveConfig({ ...currentConfig, autoUpdate: enabled });
+    setAutoUpdateEnabled(enabled);
+    broadcastConfig(currentConfig);
+    updateTrayMenu();
+    return currentConfig;
+  });
+
+  ipcMain.handle('globe:get-update-status', () => getOtaUpdateStatus());
+
+  ipcMain.handle('globe:check-updates', () => checkForUpdatesNow());
+
+  ipcMain.on('globe:install-update', () => {
+    quitAndInstallUpdate();
   });
 
   ipcMain.handle('globe:randomize-colors', () => {

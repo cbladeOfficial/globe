@@ -11,6 +11,10 @@ files:
   - package.json
 asar: true
 compression: normal
+publish:
+  provider: github
+  owner: cbladeOfficial
+  repo: globe
 win:
   icon: build/icon.ico
   target:
