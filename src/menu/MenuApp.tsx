@@ -1,0 +1,305 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Check,
+  Crosshair,
+  EyeOff,
+  Grid2x2,
+  Layers,
+  MoveHorizontal,
+  Palette,
+  Pencil,
+  Pin,
+  Plus,
+  Power,
+  RotateCcw,
+  Shuffle,
+  Sliders,
+  Sun,
+} from 'lucide-react';
+import {
+  createDefaultConfig,
+  LIGHTING_PRESETS,
+  randomizeTilesFromReference,
+} from '../shared/palette';
+import type { GlobeConfig, LayoutMode, LightingPreset, PaletteStyle } from '../shared/types';
+import './menu.css';
+
+declare global {
+  interface Window {
+    globeAPI?: import('../../electron/preload').GlobeAPI;
+  }
+}
+
+const LIGHTING_CHIPS: Array<{ id: Exclude<LightingPreset, 'custom'>; label: string }> = [
+  { id: 'studio-top-side', label: 'Studio' },
+  { id: 'top-zenith', label: 'Top' },
+  { id: 'left-rim', label: 'Left' },
+  { id: 'right-rim', label: 'Right' },
+  { id: 'dual-sides', label: 'Sides' },
+];
+
+const LAYOUT_CHIPS: Array<{ id: LayoutMode; label: string }> = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'square', label: 'Square' },
+  { id: 'brick', label: 'Brick' },
+];
+
+export const MenuApp: React.FC = () => {
+  const [config, setConfig] = useState<GlobeConfig>(() => createDefaultConfig());
+  const [hoveredTileId, setHoveredTileId] = useState<string | null>(null);
+  const [openKey, setOpenKey] = useState<number>(1);
+
+  useEffect(() => {
+    const api = window.globeAPI;
+    if (!api) return;
+
+    api.getConfig().then(setConfig);
+    const offCfg = api.onConfigUpdated(setConfig);
+    const offOpen = api.onMenuOpened((payload) => {
+      setConfig(payload.config);
+      setHoveredTileId(payload.hoveredTileId ?? null);
+      setOpenKey((k) => k + 1);
+    });
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        api.closeContextMenu();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      offCfg();
+      offOpen();
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const hoveredTile = hoveredTileId
+    ? config.tiles.find((t) => t.id === hoveredTileId) ?? null
+    : null;
+
+  const updateConfig = async (next: GlobeConfig) => {
+    setConfig(next);
+    await window.globeAPI?.saveConfig(next);
+  };
+
+  const setLightingPreset = (preset: Exclude<LightingPreset, 'custom'>) => {
+    updateConfig({
+      ...config,
+      lighting: {
+        preset,
+        ...LIGHTING_PRESETS[preset],
+      },
+    });
+  };
+
+  const setLayoutMode = (layoutMode: LayoutMode) => {
+    updateConfig({ ...config, layoutMode });
+  };
+
+  const close = () => window.globeAPI?.closeContextMenu();
+
+  return (
+    <div key={openKey} className="mac-menu-shell" role="menu" aria-label="Globe Context Menu">
+      <div className="mac-menu-header">
+        <span className="mac-menu-brand">
+          <span className="mac-brand-mark" />
+          GLOBE
+        </span>
+        <span className="mac-menu-meta">
+          {config.tiles.length} {config.tiles.length === 1 ? 'tile' : 'tiles'}
+        </span>
+      </div>
+
+      {hoveredTile && (
+        <>
+          <button
+            type="button"
+            className="mac-menu-item is-accent"
+            onClick={() => {
+              window.globeAPI?.openStudio(hoveredTile.id);
+              close();
+            }}
+          >
+            <Pencil size={14} strokeWidth={1.75} className="lucide-icon" />
+            <span className="mac-item-label">Edit &ldquo;{hoveredTile.label}&rdquo;</span>
+          </button>
+          <div className="mac-menu-sep" />
+        </>
+      )}
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.openStudio('__new__');
+          close();
+        }}
+      >
+        <Plus size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Add App or Command...</span>
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.openStudio(null);
+          close();
+        }}
+      >
+        <Sliders size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Open Globe Studio</span>
+      </button>
+
+      <div className="mac-menu-sep" />
+
+      <div className="mac-menu-section">
+        <div className="mac-section-title">
+          <Sun size={12} strokeWidth={1.75} className="lucide-icon" />
+          <span>Illumination</span>
+        </div>
+        <div className="mac-chip-row">
+          {LIGHTING_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              className={`mac-chip ${config.lighting.preset === chip.id ? 'is-active' : ''}`}
+              onClick={() => setLightingPreset(chip.id)}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="mac-menu-section">
+        <div className="mac-section-title">
+          <Grid2x2 size={12} strokeWidth={1.75} className="lucide-icon" />
+          <span>Tile Pattern</span>
+        </div>
+        <div className="mac-chip-row">
+          {LAYOUT_CHIPS.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              className={`mac-chip ${config.layoutMode === chip.id ? 'is-active' : ''}`}
+              onClick={() => setLayoutMode(chip.id)}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={async () => {
+          const updated = {
+            ...config,
+            tiles: randomizeTilesFromReference(config.tiles, config.paletteStyle),
+          };
+          await updateConfig(updated);
+        }}
+      >
+        <Shuffle size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Randomize Reference Colors</span>
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          const nextStyle: PaletteStyle =
+            config.paletteStyle === 'reference-vibrant' ? 'dark-satin' : 'reference-vibrant';
+          const updated = {
+            ...config,
+            paletteStyle: nextStyle,
+            tiles: randomizeTilesFromReference(config.tiles, nextStyle),
+          };
+          updateConfig(updated);
+        }}
+      >
+        <Palette size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">
+          Palette: {config.paletteStyle === 'reference-vibrant' ? 'Ref Vibrant' : 'Dark Satin'}
+        </span>
+      </button>
+
+      <div className="mac-menu-sep" />
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={async () => {
+          const res = await window.globeAPI?.toggleAutoStart(!config.autoStart);
+          if (res) setConfig(res);
+        }}
+      >
+        <Layers size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Auto-Start with Desktop</span>
+        {config.autoStart && <Check size={13} strokeWidth={2} className="mac-check" />}
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => updateConfig({ ...config, alwaysOnTop: !config.alwaysOnTop })}
+      >
+        <Pin size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Always on Top</span>
+        {config.alwaysOnTop && <Check size={13} strokeWidth={2} className="mac-check" />}
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.replaySlideOut();
+          close();
+        }}
+      >
+        <MoveHorizontal size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Replay Slide-Out</span>
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={async () => {
+          await window.globeAPI?.resetWindowPosition();
+          close();
+        }}
+      >
+        <Crosshair size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Reset Position</span>
+      </button>
+
+      <div className="mac-menu-sep" />
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.hideGlobe();
+          close();
+        }}
+      >
+        <EyeOff size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Hide Globe to Tray</span>
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item is-danger"
+        onClick={() => window.globeAPI?.quitApp()}
+      >
+        <Power size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Quit Globe</span>
+        <RotateCcw size={12} strokeWidth={1.5} style={{ opacity: 0 }} />
+      </button>
+    </div>
+  );
+};

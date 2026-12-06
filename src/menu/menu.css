@@ -1,0 +1,159 @@
+.mac-menu-shell {
+  width: 100%;
+  padding: 6px;
+  border-radius: 13px;
+  background: rgba(20, 22, 28, 0.88);
+  backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.18),
+    0 14px 30px rgba(0, 0, 0, 0.52);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top left;
+  animation: macMenuUnfold 170ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes macMenuUnfold {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.mac-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 5px;
+}
+
+.mac-menu-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.mac-brand-mark {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #d45b2c, #d4882a);
+}
+
+.mac-menu-meta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.mac-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 110ms var(--ease-smooth), color 110ms var(--ease-smooth);
+}
+
+.mac-menu-item:hover {
+  background: rgba(212, 136, 42, 0.22);
+  color: #ffffff;
+}
+
+.mac-menu-item.is-accent {
+  color: #f3b562;
+}
+
+.mac-menu-item.is-danger:hover {
+  background: rgba(212, 91, 44, 0.28);
+  color: #ffd8cb;
+}
+
+.mac-item-label {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mac-check {
+  color: var(--accent-emerald);
+  flex-shrink: 0;
+}
+
+.mac-menu-sep {
+  height: 1px;
+  margin: 3px 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mac-menu-section {
+  padding: 4px 6px 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mac-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  padding-left: 2px;
+}
+
+.mac-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.mac-chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-smooth),
+    border-color 120ms var(--ease-smooth),
+    color 120ms var(--ease-smooth);
+}
+
+.mac-chip:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--text-primary);
+}
+
+.mac-chip.is-active {
+  background: rgba(212, 136, 42, 0.22);
+  border-color: rgba(212, 136, 42, 0.65);
+  color: #f8c67f;
+}

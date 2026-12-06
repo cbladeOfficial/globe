@@ -1,0 +1,137 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.isPerfectSquare = isPerfectSquare;
+exports.computeGlobeLayout = computeGlobeLayout;
+function isPerfectSquare(n) {
+    if (n <= 0)
+        return false;
+    const r = Math.round(Math.sqrt(n));
+    return r * r === n;
+}
+/**
+ * Distributes N user tiles into balanced row counts for brick or square arrangements.
+ * Example for N=7 -> [2, 3, 2], N=10 -> [3, 4, 3], N=5 -> [2, 3], N=9 (square) -> [3, 3, 3].
+ */
+function distributeRows(count, mode) {
+    if (count <= 0)
+        return [];
+    if (count === 1)
+        return [1];
+    if (count === 2)
+        return [2];
+    if (count === 3)
+        return mode === 'brick' ? [2, 1] : [3];
+    if (mode === 'square') {
+        const side = Math.ceil(Math.sqrt(count));
+        const rows = Math.ceil(count / side);
+        const result = [];
+        let remaining = count;
+        for (let r = 0; r < rows; r++) {
+            const take = Math.min(side, remaining);
+            result.push(take);
+            remaining -= take;
+        }
+        return result;
+    }
+    // Brick mode: balanced rows where alternating rows differ by 1 (e.g. 2-3-2, 3-4-3)
+    // or equal rows offset by 0.5 tile width
+    const approxRows = Math.max(2, Math.round(Math.sqrt(count * 0.85)));
+    const clampedRows = Math.min(approxRows, 5);
+    const base = Math.floor(count / clampedRows);
+    const extra = count % clampedRows;
+    const result = new Array(clampedRows).fill(base);
+    // Center the extra tiles on middle rows for symmetric brick silhouette
+    const mid = Math.floor(clampedRows / 2);
+    for (let i = 0; i < extra; i++) {
+        const offset = i % 2 === 0 ? Math.floor(i / 2) : -Math.ceil(i / 2);
+        const idx = Math.max(0, Math.min(clampedRows - 1, mid + offset));
+        result[idx] += 1;
+    }
+    // If all rows happened to be equal (e.g., 6 -> [3, 3]), that is still valid brick
+    // because odd rows get a +0.5 column stagger!
+    return result.filter((n) => n > 0);
+}
+/**
+ * Builds a complete 360-degree spherical tile mosaic.
+ * Active app/command tiles sit front-and-center (or wrap cleanly for large counts),
+ * arranged in a crisp square grid when count is a perfect square (or square forced)
+ * and a staggered running-bond brick layout when not a perfect square.
+ * All remaining equatorial/mid-latitude faces are completed with dark structural tiles
+ * so spinning the globe 360 degrees always reveals a cohesive architectural sphere.
+ */
+function computeGlobeLayout(tiles, layoutMode) {
+    const count = tiles.length;
+    const resolvedMode = layoutMode === 'auto'
+        ? isPerfectSquare(count) || count === 0
+            ? 'square'
+            : 'brick'
+        : layoutMode;
+    const activeRowCounts = distributeRows(count, resolvedMode);
+    const maxActiveCols = activeRowCounts.length > 0 ? Math.max(...activeRowCounts) : 3;
+    // Determine how many columns wrap around 360 degrees so each tile keeps ~1:1 spherical aspect
+    // Typical comfortable tile angular width is 30deg - 40deg (9 to 12 columns around equator)
+    const colsAround = Math.max(9, Math.min(14, maxActiveCols >= 6 ? maxActiveCols + 4 : 10));
+    const totalRings = Math.max(activeRowCounts.length, activeRowCounts.length <= 3 ? 5 : 5);
+    const thetaStep = (Math.PI * 2) / colsAround;
+    // Span latitudes from roughly -66 deg to +66 deg (leaving clean polar caps like Wikipedia globe)
+    const maxLat = (66 * Math.PI) / 180;
+    const phiStep = (maxLat * 2) / totalRings;
+    const startActiveRing = Math.floor((totalRings - activeRowCounts.length) / 2);
+    // Build ring -> column -> tile lookup
+    const slotAssignment = new Map();
+    let tileCursor = 0;
+    for (let r = 0; r < activeRowCounts.length; r++) {
+        const ringIdx = startActiveRing + r;
+        const rowLen = activeRowCounts[r];
+        // Center row horizontally around column 0 (front face theta = 0)
+        const startCol = -Math.floor((rowLen - 1) / 2);
+        for (let c = 0; c < rowLen; c++) {
+            if (tileCursor < tiles.length) {
+                const wrappedCol = ((startCol + c) % colsAround + colsAround) % colsAround;
+                slotAssignment.set(`${ringIdx}:${wrappedCol}`, tiles[tileCursor]);
+                tileCursor++;
+            }
+        }
+    }
+    const slots = [];
+    const gapFactor = 0.91; // Crisp recessed grout gap between tiles
+    for (let ring = 0; ring < totalRings; ring++) {
+        // Ring 0 is top (positive latitude), ring totalRings-1 is bottom (negative latitude)
+        const phiCenter = maxLat - (ring + 0.5) * phiStep;
+        const isStaggeredRow = resolvedMode === 'brick' && ring % 2 === 1;
+        const brickShift = isStaggeredRow ? thetaStep * 0.5 : 0;
+        // Slight horizontal centering correction for even-column active rows when in square mode
+        const activeIdx = ring - startActiveRing;
+        const activeCount = activeIdx >= 0 && activeIdx < activeRowCounts.length ? activeRowCounts[activeIdx] : 0;
+        const evenCenterShift = resolvedMode === 'square' && activeCount > 0 && activeCount % 2 === 0
+            ? -thetaStep * 0.5
+            : resolvedMode === 'brick' && activeCount > 0 && activeCount % 2 === 0 && !isStaggeredRow
+                ? -thetaStep * 0.5
+                : 0;
+        for (let col = 0; col < colsAround; col++) {
+            // Signed column index around 0
+            const signedCol = col <= colsAround / 2 ? col : col - colsAround;
+            const thetaCenter = signedCol * thetaStep + brickShift + evenCenterShift;
+            const assigned = slotAssignment.get(`${ring}:${col}`) ?? null;
+            slots.push({
+                thetaCenter,
+                phiCenter,
+                thetaSpan: thetaStep * gapFactor,
+                phiSpan: phiStep * gapFactor,
+                row: ring,
+                col,
+                tile: assigned,
+            });
+        }
+    }
+    const summaryLabel = resolvedMode === 'square'
+        ? `Square Grid (${activeRowCounts.join('x') || '0'})`
+        : `Brick Layout (${activeRowCounts.join(' / ') || '0'})`;
+    return {
+        modeUsed: resolvedMode,
+        rows: totalRings,
+        colsAround,
+        slots,
+        summaryLabel,
+    };
+}

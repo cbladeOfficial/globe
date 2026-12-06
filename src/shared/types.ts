@@ -1,0 +1,75 @@
+export type TileIconMode = 'app-icon' | 'text' | 'stock' | 'custom-image';
+
+export type TileLaunchKind = 'app' | 'command' | 'url' | 'folder';
+
+export interface TileItem {
+  id: string;
+  label: string;
+  kind: TileLaunchKind;
+  target: string;
+  args?: string;
+  workingDir?: string;
+  iconMode: TileIconMode;
+  iconDataUrl?: string;
+  stockIconName?: string;
+  stockIconSvg?: string;
+  textGlyph?: string;
+  color: string;
+  textColor?: string;
+}
+
+export type LightingPreset =
+  | 'studio-top-side'
+  | 'top-zenith'
+  | 'left-rim'
+  | 'right-rim'
+  | 'dual-sides'
+  | 'custom';
+
+export interface LightingConfig {
+  preset: LightingPreset;
+  azimuth: number;
+  elevation: number;
+  intensity: number;
+  ambientIntensity: number;
+  rimIntensity: number;
+  lightColor: string;
+  rimColor: string;
+}
+
+export type LayoutMode = 'auto' | 'square' | 'brick';
+
+export type PaletteStyle = 'reference-vibrant' | 'dark-satin';
+
+export interface GlobeConfig {
+  tiles: TileItem[];
+  layoutMode: LayoutMode;
+  paletteStyle: PaletteStyle;
+  globeSize: number;
+  alwaysOnTop: boolean;
+  autoStart: boolean;
+  slideOutOnLaunch: boolean;
+  lighting: LightingConfig;
+  windowPosition?: { x: number; y: number };
+  idleSpinSpeed: number;
+  showTileLabelsOnHover: boolean;
+  searchShortcut: string;
+}
+
+export interface ContextMenuPayload {
+  screenX: number;
+  screenY: number;
+  hoveredTileId?: string | null;
+}
+
+export interface LaunchResult {
+  ok: boolean;
+  error?: string;
+}
+
+export interface ExtractedFileInfo {
+  target: string;
+  label: string;
+  kind: TileLaunchKind;
+  iconDataUrl?: string;
+}

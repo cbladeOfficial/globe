@@ -1,0 +1,370 @@
+.globe-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  pointer-events: auto;
+}
+
+.globe-carrier {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transition: width 180ms var(--ease-spring), height 180ms var(--ease-spring);
+}
+
+/* FL Studio-inspired tactile slide-out emergence with physical spring deceleration */
+.globe-carrier.is-sliding-out {
+  animation: flSlideOut 580ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes flSlideOut {
+  0% {
+    opacity: 0;
+    transform: translateX(-28%) scale(0.78);
+    filter: blur(2px);
+  }
+  28% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0px) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* Mechanical origin meridian bar that briefly flashes as the sphere slides out */
+.globe-slide-anchor {
+  position: absolute;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(212, 136, 42, 0.85),
+    rgba(255, 255, 255, 0.65),
+    rgba(39, 169, 214, 0.75),
+    transparent
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.globe-slide-anchor.is-active {
+  animation: anchorFlash 540ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes anchorFlash {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+  22% {
+    opacity: 0.9;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.5);
+  }
+}
+
+.globe-rim-aura {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-smooth);
+}
+
+.globe-canvas-host {
+  position: relative;
+  border-radius: 50%;
+  overflow: hidden;
+  filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.56));
+}
+
+/* macOS-style centered search bar + macOS-style close button (matches reference layout) */
+.macos-search-anchor {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.macos-search-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  animation: macSearchPop 180ms var(--ease-spring) forwards;
+}
+
+@keyframes macSearchPop {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.macos-search-box {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 11px;
+  background: rgba(20, 22, 28, 0.88);
+  backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.54);
+  transition: border-color 140ms var(--ease-smooth);
+}
+
+.macos-search-box:focus-within {
+  border-color: rgba(212, 136, 42, 0.72);
+}
+
+.macos-search-ico {
+  color: var(--text-secondary);
+}
+
+.macos-search-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 500;
+  outline: none;
+}
+
+.macos-search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.macos-enter-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-secondary);
+}
+
+.macos-close-btn {
+  width: 46px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  background: rgba(20, 22, 28, 0.88);
+  backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.22),
+    0 12px 26px rgba(0, 0, 0, 0.54);
+  cursor: pointer;
+  transition:
+    background-color 120ms var(--ease-smooth),
+    border-color 120ms var(--ease-smooth),
+    transform 100ms var(--ease-spring);
+}
+
+.macos-close-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 95, 87, 0.88);
+  color: #2b0706;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    background-color 120ms var(--ease-smooth),
+    transform 100ms var(--ease-spring);
+}
+
+.macos-close-btn:hover {
+  background: rgba(28, 30, 38, 0.94);
+  border-color: rgba(255, 95, 87, 0.55);
+}
+
+.macos-close-btn:hover .macos-close-dot {
+  background: #ff5f57;
+  transform: scale(1.06);
+}
+
+.macos-close-btn:active {
+  transform: scale(0.96);
+}
+
+.macos-search-results {
+  width: calc(100% - 53px);
+  padding: 5px;
+  border-radius: 11px;
+  background: rgba(20, 22, 28, 0.92);
+  backdrop-filter: blur(28px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 0.5px 0 rgba(255, 255, 255, 0.16),
+    0 14px 28px rgba(0, 0, 0, 0.56);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: resultsSlide 150ms var(--ease-spring) forwards;
+}
+
+@keyframes resultsSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.macos-result-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 100ms var(--ease-smooth);
+}
+
+.macos-result-item.is-active,
+.macos-result-item:hover {
+  background: rgba(212, 136, 42, 0.24);
+}
+
+.macos-result-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.macos-result-label {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.macos-result-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.globe-hover-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 9px;
+  background: rgba(14, 16, 21, 0.88);
+  backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 8px 20px rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: pillRise 160ms var(--ease-spring) forwards;
+}
+
+.globe-hover-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.globe-hover-text {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.globe-hover-kind {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.globe-error-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: rgba(34, 16, 16, 0.94);
+  border: 1px solid rgba(212, 91, 44, 0.55);
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #ffd5c7;
+  max-width: 90%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+@keyframes pillRise {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
