@@ -121,7 +121,7 @@ function triggerSearchOverlay(): void {
 function triggerResetRotation(): void {
   if (!globeWindow || globeWindow.isDestroyed()) return;
   if (!globeWindow.isVisible()) {
-    globeWindow.showInactive();
+    globeWindow.show();
   }
   globeWindow.webContents.send('globe:reset-rotation');
 }
@@ -224,9 +224,12 @@ function createGlobeWindow(): void {
 
   loadPage(globeWindow, 'index.html');
 
-  globeWindow.once('ready-to-show', () => {
-    if (!globeWindow) return;
-    globeWindow.showInactive();
+  let revealed = false;
+  const revealGlobeWindow = () => {
+    if (revealed || !globeWindow || globeWindow.isDestroyed()) return;
+    revealed = true;
+    globeWindow.show();
+    globeWindow.moveTop();
     if (process.platform === 'win32' || process.platform === 'darwin') {
       globeWindow.setIgnoreMouseEvents(true, { forward: true });
     }
@@ -245,13 +248,19 @@ function createGlobeWindow(): void {
       } catch {
         // Ignore login item read issues in unpackaged environments
       }
-    }, 80);
+    }, 60);
     setTimeout(() => {
       if (!menuWindow || menuWindow.isDestroyed()) {
         createMenuWindow();
       }
-    }, 450);
+    }, 400);
+  };
+
+  globeWindow.once('ready-to-show', revealGlobeWindow);
+  globeWindow.webContents.once('did-finish-load', () => {
+    setTimeout(revealGlobeWindow, 120);
   });
+  setTimeout(revealGlobeWindow, 900);
 
   globeWindow.on('closed', () => {
     globeWindow = null;
@@ -378,9 +387,8 @@ function showGlobeAndSlideOut(): void {
     createGlobeWindow();
     return;
   }
-  if (!globeWindow.isVisible()) {
-    globeWindow.showInactive();
-  }
+  globeWindow.show();
+  globeWindow.moveTop();
   globeWindow.webContents.send('globe:replay-slide-out');
 }
 
