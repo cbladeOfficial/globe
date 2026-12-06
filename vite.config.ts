@@ -18,6 +18,7 @@ export default defineConfig({
         globe: path.resolve(__dirname, 'index.html'),
         menu: path.resolve(__dirname, 'menu.html'),
         studio: path.resolve(__dirname, 'studio.html'),
+        help: path.resolve(__dirname, 'help.html'),
       },
     },
   },

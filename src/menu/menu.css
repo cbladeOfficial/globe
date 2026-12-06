@@ -101,6 +101,13 @@
   flex-shrink: 0;
 }
 
+.mac-shortcut-hint {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
 .mac-menu-sep {
   height: 1px;
   margin: 3px 6px;

@@ -1,0 +1,119 @@
+# Globe Documentation
+
+Complete user and architecture reference for **Globe**, the 3D spherical desktop shortcut and command launcher.
+
+---
+
+## Table of Contents
+
+1. [Desktop Behavior and Positioning](#desktop-behavior-and-positioning)
+2. [Spherical Tile Geometry and Layouts](#spherical-tile-geometry-and-layouts)
+3. [Directional Lighting System](#directional-lighting-system)
+4. [Centered macOS Search Overlay](#centered-macos-search-overlay)
+5. [Tile Customization and Icon Sources](#tile-customization-and-icon-sources)
+6. [Auto-Start and System Tray](#auto-start-and-system-tray)
+7. [Project Architecture](#project-architecture)
+
+---
+
+## Desktop Behavior and Positioning
+
+- **Desktop-Only Mode**: By default, `alwaysOnTop` is disabled and `minimizable` is disabled so the sphere rests on your desktop behind open windows and stays accessible when minimizing apps. Toggle **Float Above Windows** in Globe Studio or the right-click context menu if you want it pinned on top.
+- **Launch Centered on Start**: By default, Globe opens at the exact center of your primary display (`launchAtCenterOnStart: true`) and plays a smooth center slide-and-scale reveal animation. Disable **Launch Centered on Screen** in **Globe Studio > Desktop** to preserve your last right-dragged screen coordinates across restarts.
+- **Proportional Scaling**: The floating sphere window cannot be resized by dragging window borders. Use **Proportional Globe Scale** (`140 px` to `480 px`) in **Globe Studio > Desktop** so the 3D canvas, stage dimensions, hover label, and centered search overlay always scale together proportionally.
+
+---
+
+## Spherical Tile Geometry and Layouts
+
+<p align="center">
+  <img src="screenshots/globe-hero.png" alt="3D sphere showing curved square tiles" width="380" />
+</p>
+
+Each tile is generated as a curved 3D spherical patch with beveled side skirts over a recessed matte obsidian core (`#0C0E13`). To keep circular and rectangular icons free of latitude distortion, `computeGlobeLayout` calculates each tile's `surfaceAspect` (`(thetaSpan * cos(phiCenter)) / phiSpan`), and `createTileTexture` applies inverse horizontal aspect scaling prior to mipmapped texture upload.
+
+- **Auto Mode**:
+  - Perfect-square tile counts (`1`, `4`, `9`, `16`, `25`, ...) arrange into aligned vertical and horizontal grids.
+  - Non-square counts (`5`, `6`, `7`, `8`, `10`, `11`, ...) distribute symmetrically across rows and offset alternating rows by `+0.5` column width for a running-bond brick layout.
+- **Manual Overrides**: Force **Square** or **Brick** at any time from the macOS-style right-click context menu or the **Grid Mode** toggle in **Globe Studio**.
+
+---
+
+## Directional Lighting System
+
+<p align="center">
+  <img src="screenshots/studio-lighting.png" alt="Globe Studio lighting rig" width="640" />
+</p>
+
+Lighting operates strictly on the 3D sphere surface (`MeshPhysicalMaterial` with clearcoat) with zero outer drop-shadow or circular backdrop halo:
+
+- **Studio Top + Side**: Balanced overhead key illumination paired with a cool subtle rim highlight.
+- **Top Zenith**: Overhead illumination across the northern crown of the sphere.
+- **Left Side / Right Side**: Grazing side illumination emphasizing beveled tile edges.
+- **Dual Sides**: Opposing left and right rim lights framing a moody center.
+- **Precision Light Rig**: Adjust azimuth (`-180 deg` to `+180 deg`), elevation (`-85 deg` to `+90 deg`), key light intensity, side rim intensity, ambient fill, and custom key/rim tints with live 60fps interpolation.
+
+---
+
+## Centered macOS Search Overlay
+
+<p align="center">
+  <img src="screenshots/globe-search.png" alt="Centered macOS search bar and close button" width="420" />
+</p>
+
+The search bar stays hidden during normal desktop use with no permanent button cluttering the sphere. Summon it using:
+
+- The global keyboard shortcut (default `Ctrl+Shift+Space` / `Cmd+Shift+Space`)
+- **Search Tiles & Commands...** in the right-click context menu or system tray
+
+Type to filter configured tiles by label, target path, or launch kind, navigate results with `ArrowUp`/`ArrowDown`, and press `Enter` to launch. If no tile matches, pressing `Enter` executes the query directly as a URL or shell command. Dismiss via the macOS close button positioned beside the textbox, pressing `Esc`, or clicking outside.
+
+---
+
+## Tile Customization and Icon Sources
+
+<p align="center">
+  <img src="screenshots/studio-tiles.png" alt="Globe Studio tile editor" width="640" />
+</p>
+
+Each tile supports four launch kinds (**Application / Shortcut**, **Shell Command**, **Web URL**, **Folder**) and four icon modes:
+
+1. **App / Custom Image**: Extracts native icons from `.exe`, `.lnk`, or `.app` targets via `app.getFileIcon`, or imports custom `.png`, `.svg`, `.ico`, or `.webp` files. Dragging and dropping files or shortcuts onto Globe Studio extracts and adds tiles automatically.
+2. **Text Monogram**: Renders crisp 1-4 character display typography directly on the tile with automatic or custom contrast coloring.
+3. **Stock Library (Offline)**: Instant search across bundled uniform-stroke Lucide vector icons.
+4. **Online Stock Search**: Searches Iconify's stock catalog and caches the selected SVG markup inside `globe-config.json` for offline availability.
+
+Tile backgrounds can be randomized from the 9-color **Reference Vibrant** or **Dark Satin** palettes, selected from dark architectural neutrals, or picked individually.
+
+---
+
+## Auto-Start and System Tray
+
+- **Windows / macOS**: Uses Electron's `app.setLoginItemSettings` to register or remove desktop login startup.
+- **Linux**: Writes or removes `~/.config/autostart/globe-launcher.desktop`.
+- **System Tray**: Provides instant access to **Slide In Globe**, **Search Tiles & Commands**, **Reset Rotation**, **Open Globe Studio**, **Help & Shortcuts**, **Lighting Preset**, **Auto-Start**, and **Quit Globe**.
+
+---
+
+## Project Architecture
+
+```text
+Globe/
+├── electron/
+│   ├── main.ts            # Window lifecycle, global shortcuts, drag IPC, tray
+│   ├── preload.ts         # Context-isolated renderer bridge
+│   ├── launcher.ts        # Cross-platform app, URL, folder, command runner
+│   ├── autostart.ts       # Windows/macOS/Linux login item integration
+│   └── configStore.ts     # Atomic JSON persistence and schema migration
+├── src/
+│   ├── shared/            # Types, tile layout math, palettes, stock icons
+│   ├── globe/             # Three.js sphere renderer, tile textures, search overlay
+│   ├── menu/              # macOS-style frosted right-click context menu
+│   ├── studio/            # Tile, lighting, and desktop configurator window
+│   ├── help/              # Local offline Help & Shortcuts reference window
+│   └── styles/tokens.css  # Bundled fonts and dark-mode design tokens
+├── scripts/
+│   ├── generateIcons.mjs  # Procedural multi-resolution PNG/ICO/ICNS generator
+│   └── captureScreenshots.cjs
+└── .github/workflows/release.yml
+```

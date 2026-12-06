@@ -7,11 +7,14 @@ import type {
   TileItem,
 } from '../src/shared/types';
 
+export type ShortcutRole = 'search' | 'resetRotation' | 'help';
+
 export interface GlobeAPI {
   getConfig: () => Promise<GlobeConfig>;
   saveConfig: (config: GlobeConfig) => Promise<GlobeConfig>;
   onConfigUpdated: (cb: (config: GlobeConfig) => void) => () => void;
   onReplaySlideOut: (cb: () => void) => () => void;
+  onResetRotation: (cb: () => void) => () => void;
   onToggleSearch: (cb: () => void) => () => void;
   onMenuOpened: (cb: (payload: { config: GlobeConfig; hoveredTileId?: string | null }) => void) => () => void;
   onStudioEditTile: (cb: (tileId: string | null) => void) => () => void;
@@ -29,14 +32,26 @@ export interface GlobeAPI {
 
   openContextMenu: (payload: ContextMenuPayload) => void;
   closeContextMenu: () => void;
+  resizeContextMenu: (height: number) => void;
+
   openStudio: (tileId?: string | null) => void;
   closeStudio: () => void;
   minimizeStudio: () => void;
 
+  openHelp: () => void;
+  closeHelp: () => void;
+  minimizeHelp: () => void;
+
   toggleAutoStart: (enabled: boolean) => Promise<GlobeConfig>;
   randomizeColors: () => Promise<GlobeConfig>;
   registerSearchShortcut: (accelerator: string) => Promise<{ ok: boolean; error?: string; config: GlobeConfig }>;
+  registerShortcut: (
+    role: ShortcutRole,
+    accelerator: string
+  ) => Promise<{ ok: boolean; error?: string; config: GlobeConfig }>;
+  openSearchOverlay: () => void;
   notifySearchClosed: () => void;
+  resetGlobeRotation: () => void;
   replaySlideOut: () => void;
   hideGlobe: () => void;
   quitApp: () => void;
@@ -54,6 +69,11 @@ const api: GlobeAPI = {
     const handler = () => cb();
     ipcRenderer.on('globe:replay-slide-out', handler);
     return () => ipcRenderer.removeListener('globe:replay-slide-out', handler);
+  },
+  onResetRotation: (cb) => {
+    const handler = () => cb();
+    ipcRenderer.on('globe:reset-rotation', handler);
+    return () => ipcRenderer.removeListener('globe:reset-rotation', handler);
   },
   onToggleSearch: (cb) => {
     const handler = () => cb();
@@ -87,15 +107,25 @@ const api: GlobeAPI = {
 
   openContextMenu: (payload) => ipcRenderer.send('globe:open-context-menu', payload),
   closeContextMenu: () => ipcRenderer.send('menu:close'),
+  resizeContextMenu: (height) => ipcRenderer.send('menu:resize', height),
+
   openStudio: (tileId = null) => ipcRenderer.send('studio:open', tileId),
   closeStudio: () => ipcRenderer.send('studio:close'),
   minimizeStudio: () => ipcRenderer.send('studio:minimize'),
 
+  openHelp: () => ipcRenderer.send('help:open'),
+  closeHelp: () => ipcRenderer.send('help:close'),
+  minimizeHelp: () => ipcRenderer.send('help:minimize'),
+
   toggleAutoStart: (enabled) => ipcRenderer.invoke('globe:toggle-autostart', enabled),
   randomizeColors: () => ipcRenderer.invoke('globe:randomize-colors'),
   registerSearchShortcut: (accelerator) =>
-    ipcRenderer.invoke('globe:register-search-shortcut', accelerator),
+    ipcRenderer.invoke('globe:register-shortcut', 'search', accelerator),
+  registerShortcut: (role, accelerator) =>
+    ipcRenderer.invoke('globe:register-shortcut', role, accelerator),
+  openSearchOverlay: () => ipcRenderer.send('globe:open-search'),
   notifySearchClosed: () => ipcRenderer.send('globe:search-closed'),
+  resetGlobeRotation: () => ipcRenderer.send('globe:reset-rotation-req'),
   replaySlideOut: () => ipcRenderer.send('globe:trigger-slide-out'),
   hideGlobe: () => ipcRenderer.send('globe:hide'),
   quitApp: () => ipcRenderer.send('globe:quit'),

@@ -107,7 +107,7 @@ export function getContrastTextColor(hex: string): string {
   const b = parseInt(clean.slice(4, 6), 16);
   // Relative luminance
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance > 0.62 ? '#111318' : '#F6F7F9';
+  return luminance > 0.76 ? '#111318' : '#F8F9FB';
 }
 
 export function createDefaultTiles(): TileItem[] {
@@ -204,11 +204,13 @@ export function createDefaultTiles(): TileItem[] {
 
 export function createDefaultConfig(): GlobeConfig {
   return {
+    configVersion: 2,
     tiles: createDefaultTiles(),
     layoutMode: 'auto',
     paletteStyle: 'reference-vibrant',
     globeSize: 272,
-    alwaysOnTop: true,
+    alwaysOnTop: false,
+    launchAtCenterOnStart: true,
     autoStart: false,
     slideOutOnLaunch: true,
     lighting: {
@@ -218,5 +220,7 @@ export function createDefaultConfig(): GlobeConfig {
     idleSpinSpeed: 0.08,
     showTileLabelsOnHover: true,
     searchShortcut: 'CommandOrControl+Shift+Space',
+    resetRotationShortcut: 'CommandOrControl+Shift+R',
+    helpShortcut: 'CommandOrControl+Shift+H',
   };
 }

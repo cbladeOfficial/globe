@@ -8,18 +8,21 @@ interface GlobeCanvasProps {
   config: GlobeConfig;
   diameter: number;
   slidePulse: number;
+  resetRotationPulse: number;
   onHoverTile: (tile: TileItem | null, screenPos?: { x: number; y: number }) => void;
   onLaunchTile: (tile: TileItem) => void;
   onOpenContextMenu: (screenX: number, screenY: number, hoveredTileId: string | null) => void;
   onPointerInsideSphere: (inside: boolean) => void;
 }
 
+const INITIAL_EULER = new THREE.Euler(0.14, -0.18, 0);
+const INITIAL_QUAT = new THREE.Quaternion().setFromEuler(INITIAL_EULER);
+
 /**
- * Generates a curved 3D spherical patch with extruded beveled walls so every tile
- * wraps smoothly around the globe surface and catches directional top/side lighting.
+ * Generates a curved 3D spherical patch centered at theta = 0 with extruded beveled walls.
+ * Reused across all columns of the same latitude ring via mesh.rotation.y for fast startup.
  */
 function createCurvedTileGeometry(
-  thetaCenter: number,
   phiCenter: number,
   thetaSpan: number,
   phiSpan: number,
@@ -33,7 +36,7 @@ function createCurvedTileGeometry(
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  const thetaMin = thetaCenter - thetaSpan * 0.5;
+  const thetaMin = -thetaSpan * 0.5;
   const phiMin = phiCenter - phiSpan * 0.5;
 
   const toCartesian = (theta: number, phi: number, r: number): THREE.Vector3 => {
@@ -45,7 +48,6 @@ function createCurvedTileGeometry(
     );
   };
 
-  // Front curved surface vertices
   for (let v = 0; v <= segV; v++) {
     const tv = v / segV;
     const phi = phiMin + tv * phiSpan;
@@ -72,7 +74,6 @@ function createCurvedTileGeometry(
     }
   }
 
-  // Helper to append side skirt quads so tiles have solid 3D bevel depth
   const appendSideStrip = (pointsOuter: THREE.Vector3[], pointsInner: THREE.Vector3[]) => {
     const baseIndex = positions.length / 3;
     for (let i = 0; i < pointsOuter.length; i++) {
@@ -81,7 +82,6 @@ function createCurvedTileGeometry(
       positions.push(po.x, po.y, po.z);
       positions.push(pi.x, pi.y, pi.z);
 
-      // Approximate outward side normal
       const tangent =
         i < pointsOuter.length - 1
           ? pointsOuter[i + 1].clone().sub(po)
@@ -102,7 +102,6 @@ function createCurvedTileGeometry(
     }
   };
 
-  // Bottom, Top, Left, Right skirts
   const bottomOuter: THREE.Vector3[] = [];
   const bottomInner: THREE.Vector3[] = [];
   const topOuter: THREE.Vector3[] = [];
@@ -143,6 +142,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
   config,
   diameter,
   slidePulse,
+  resetRotationPulse,
   onHoverTile,
   onLaunchTile,
   onOpenContextMenu,
@@ -165,13 +165,13 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     onPointerInsideSphere,
   };
 
-  // Shared mutable scene refs for reactive updates without tearing down WebGL context
   const sceneStateRef = useRef<{
     globeGroup: THREE.Group;
     tileMeshes: THREE.Mesh[];
     tileMeta: Map<THREE.Object3D, TileItem | null>;
     hoveredMesh: THREE.Mesh | null;
     spinVelocity: { x: number; y: number };
+    resettingRotation: boolean;
     keyLight: THREE.DirectionalLight;
     rimLightA: THREE.DirectionalLight;
     rimLightB: THREE.DirectionalLight;
@@ -183,7 +183,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     camera: THREE.PerspectiveCamera;
   } | null>(null);
 
-  // Initialize Three.js scene once
   useEffect(() => {
     const container = hostRef.current;
     if (!container) return;
@@ -196,16 +195,15 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(diameter, diameter);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.06;
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 30);
     camera.position.set(0, 0, 4.15);
 
-    // Lighting rig
     const ambientLight = new THREE.AmbientLight('#ffffff', configRef.current.lighting.ambientIntensity);
-    const hemiLight = new THREE.HemisphereLight('#d4e4f7', '#0d0f14', 0.35);
+    const hemiLight = new THREE.HemisphereLight('#d4e4f7', '#0a0c10', 0.34);
     const keyLight = new THREE.DirectionalLight(
       configRef.current.lighting.lightColor,
       configRef.current.lighting.intensity
@@ -214,10 +212,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       configRef.current.lighting.rimColor,
       configRef.current.lighting.rimIntensity
     );
-    const rimLightB = new THREE.DirectionalLight(
-      configRef.current.lighting.lightColor,
-      0
-    );
+    const rimLightB = new THREE.DirectionalLight(configRef.current.lighting.lightColor, 0);
 
     scene.add(ambientLight, hemiLight, keyLight, rimLightA, rimLightB);
 
@@ -227,19 +222,18 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     // Dark obsidian recessed sphere core
     const coreGeo = new THREE.SphereGeometry(0.958, 48, 48);
     const coreMat = new THREE.MeshStandardMaterial({
-      color: '#0e1015',
-      roughness: 0.68,
-      metalness: 0.22,
+      color: '#0c0e13',
+      roughness: 0.72,
+      metalness: 0.2,
     });
     const coreMesh = new THREE.Mesh(coreGeo, coreMat);
     globeGroup.add(coreMesh);
 
-    // Subtle metallic polar cap rings (architectural Wikipedia-globe nod)
-    const capRingGeo = new THREE.RingGeometry(0.18, 0.22, 40);
+    const capRingGeo = new THREE.RingGeometry(0.18, 0.21, 40);
     const capRingMat = new THREE.MeshStandardMaterial({
-      color: '#2c313d',
-      roughness: 0.35,
-      metalness: 0.7,
+      color: '#2a2f3b',
+      roughness: 0.38,
+      metalness: 0.65,
       side: THREE.DoubleSide,
     });
     const northRing = new THREE.Mesh(capRingGeo, capRingMat);
@@ -254,51 +248,68 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
 
     const tileMeta = new Map<THREE.Object3D, TileItem | null>();
     let tileMeshes: THREE.Mesh[] = [];
+    let uniqueGeos = new Set<THREE.BufferGeometry>();
     const structuralTexture = createStructuralTileTexture();
-    const disposables: Array<{ dispose: () => void }> = [];
+    const sharedStructuralMat = new THREE.MeshPhysicalMaterial({
+      map: structuralTexture,
+      roughness: 0.68,
+      metalness: 0.22,
+      clearcoat: 0.1,
+      clearcoatRoughness: 0.65,
+    });
 
     const rebuildTiles = (cfg: GlobeConfig) => {
-      // Clean previous tile meshes and textures
       for (const mesh of tileMeshes) {
         tilesContainer.remove(mesh);
-        mesh.geometry.dispose();
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
-        if (mat.map && mat.map !== structuralTexture) {
-          mat.map.dispose();
+        if (mat !== sharedStructuralMat) {
+          if (mat.map && mat.map !== structuralTexture) {
+            mat.map.dispose();
+          }
+          mat.dispose();
         }
-        mat.dispose();
       }
+      uniqueGeos.forEach((g) => g.dispose());
+      uniqueGeos.clear();
       tileMeshes = [];
       tileMeta.clear();
 
       const layout = computeGlobeLayout(cfg.tiles, cfg.layoutMode);
+      const geoCache = new Map<string, THREE.BufferGeometry>();
 
       for (const slot of layout.slots) {
         const isUserTile = slot.tile !== null;
         const rInner = 0.958;
-        const rOuter = isUserTile ? 1.012 : 0.986;
+        const rOuter = isUserTile ? 1.01 : 0.985;
+        const geoKey = `${slot.row}:${isUserTile ? 'u' : 's'}:${slot.thetaSpan.toFixed(4)}:${slot.phiSpan.toFixed(4)}`;
 
-        const geo = createCurvedTileGeometry(
-          slot.thetaCenter,
-          slot.phiCenter,
-          slot.thetaSpan,
-          slot.phiSpan,
-          rInner,
-          rOuter,
-          isUserTile ? 7 : 4,
-          isUserTile ? 7 : 4
-        );
+        let geo = geoCache.get(geoKey);
+        if (!geo) {
+          geo = createCurvedTileGeometry(
+            slot.phiCenter,
+            slot.thetaSpan,
+            slot.phiSpan,
+            rInner,
+            rOuter,
+            isUserTile ? 6 : 3,
+            isUserTile ? 6 : 3
+          );
+          geoCache.set(geoKey, geo);
+          uniqueGeos.add(geo);
+        }
 
-        const tex = isUserTile ? createTileTexture(slot.tile!) : structuralTexture;
-        const mat = new THREE.MeshPhysicalMaterial({
-          map: tex,
-          roughness: isUserTile ? 0.36 : 0.64,
-          metalness: isUserTile ? 0.08 : 0.24,
-          clearcoat: isUserTile ? 0.42 : 0.12,
-          clearcoatRoughness: isUserTile ? 0.28 : 0.6,
-        });
+        const mat = isUserTile
+          ? new THREE.MeshPhysicalMaterial({
+              map: createTileTexture(slot.tile!, slot.surfaceAspect),
+              roughness: 0.42,
+              metalness: 0.06,
+              clearcoat: 0.28,
+              clearcoatRoughness: 0.36,
+            })
+          : sharedStructuralMat;
 
         const mesh = new THREE.Mesh(geo, mat);
+        mesh.rotation.y = slot.thetaCenter;
         mesh.userData = {
           baseScale: 1,
           targetScale: 1,
@@ -319,7 +330,8 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       tileMeshes,
       tileMeta,
       hoveredMesh: null as THREE.Mesh | null,
-      spinVelocity: { x: 0, y: 0.018 },
+      spinVelocity: { x: 0, y: 0 },
+      resettingRotation: false,
       keyLight,
       rimLightA,
       rimLightB,
@@ -333,11 +345,8 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     sceneStateRef.current = state;
 
     rebuildTiles(configRef.current);
+    globeGroup.quaternion.copy(INITIAL_QUAT);
 
-    // Subtle initial tilt so 3D depth is immediate
-    globeGroup.rotation.set(0.14, -0.18, 0);
-
-    // Raycaster & pointer interaction state
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
 
@@ -372,6 +381,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const onPointerDown = (e: PointerEvent) => {
       if (e.button === 0) {
         isLeftDown = true;
+        state.resettingRotation = false;
         leftMovedDist = 0;
         lastClient = { x: e.clientX, y: e.clientY };
         downClient = { x: e.clientX, y: e.clientY };
@@ -425,7 +435,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         return;
       }
 
-      // Hover raycast
       const hit = inside ? getRayHit(e.clientX, e.clientY) : null;
       const tile = hit ? tileMeta.get(hit) ?? null : null;
 
@@ -433,7 +442,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         state.hoveredMesh.userData.targetScale = 1;
       }
       if (hit && tile) {
-        hit.userData.targetScale = 1.032;
+        hit.userData.targetScale = 1.028;
         state.hoveredMesh = hit;
         hoveredTileId = tile.id;
         renderer.domElement.style.cursor = 'pointer';
@@ -453,7 +462,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           renderer.domElement.releasePointerCapture(e.pointerId);
         }
         if (leftMovedDist < 5 && pressedTile) {
-          // Tactile launch pulse
           if (state.hoveredMesh) {
             state.hoveredMesh.scale.setScalar(0.95);
           }
@@ -496,7 +504,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     dom.addEventListener('contextmenu', onContextMenu);
     dom.addEventListener('pointerleave', onPointerLeave);
 
-    // Smooth render loop with inertia, idle spin, tile hover spring, and light interpolation
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -505,8 +512,13 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
 
-      if (!isLeftDown) {
-        // Apply spin inertia
+      if (state.resettingRotation) {
+        globeGroup.quaternion.slerp(INITIAL_QUAT, Math.min(1, dt * 11));
+        if (globeGroup.quaternion.angleTo(INITIAL_QUAT) < 0.002) {
+          globeGroup.quaternion.copy(INITIAL_QUAT);
+          state.resettingRotation = false;
+        }
+      } else if (!isLeftDown) {
         if (Math.abs(state.spinVelocity.x) > 0.0001 || Math.abs(state.spinVelocity.y) > 0.0001) {
           const qY = new THREE.Quaternion().setFromAxisAngle(
             new THREE.Vector3(0, 1, 0),
@@ -521,7 +533,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           state.spinVelocity.x *= damping;
           state.spinVelocity.y *= damping;
         } else if (configRef.current.idleSpinSpeed > 0 && !state.hoveredMesh) {
-          // Gentle ambient turntable spin
           const qIdle = new THREE.Quaternion().setFromAxisAngle(
             new THREE.Vector3(0, 1, 0),
             configRef.current.idleSpinSpeed * dt * 0.45
@@ -530,7 +541,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         }
       }
 
-      // Smoothly interpolate hovered tile radial lift
       for (const mesh of state.tileMeshes) {
         const target = (mesh.userData.targetScale as number) || 1;
         const curr = mesh.scale.x;
@@ -540,7 +550,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         }
       }
 
-      // Smoothly update lighting rig
       const lightCfg = state.targetLighting;
       const az = (lightCfg.azimuth * Math.PI) / 180;
       const el = (lightCfg.elevation * Math.PI) / 180;
@@ -557,7 +566,6 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       ambientLight.intensity +=
         (lightCfg.ambientIntensity - ambientLight.intensity) * Math.min(1, dt * 10);
 
-      // Side / rim lights
       if (lightCfg.preset === 'dual-sides') {
         rimLightA.position.lerp(new THREE.Vector3(-5.2, 0.3, -1.2), Math.min(1, dt * 10));
         rimLightB.position.lerp(new THREE.Vector3(5.2, 0.3, -1.2), Math.min(1, dt * 10));
@@ -586,17 +594,19 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       dom.removeEventListener('pointerleave', onPointerLeave);
 
       for (const mesh of state.tileMeshes) {
-        mesh.geometry.dispose();
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
-        if (mat.map && mat.map !== structuralTexture) mat.map.dispose();
-        mat.dispose();
+        if (mat !== sharedStructuralMat) {
+          if (mat.map && mat.map !== structuralTexture) mat.map.dispose();
+          mat.dispose();
+        }
       }
+      uniqueGeos.forEach((g) => g.dispose());
+      sharedStructuralMat.dispose();
       structuralTexture.dispose();
       coreGeo.dispose();
       coreMat.dispose();
       capRingGeo.dispose();
       capRingMat.dispose();
-      disposables.forEach((d) => d.dispose());
       renderer.dispose();
       if (dom.parentNode === container) {
         container.removeChild(dom);
@@ -605,21 +615,18 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     };
   }, []);
 
-  // Resize WebGL canvas cleanly when globe diameter updates
   useEffect(() => {
     const state = sceneStateRef.current;
     if (!state) return;
     state.renderer.setSize(diameter, diameter);
   }, [diameter]);
 
-  // Update lighting targets smoothly at 60fps without rebuilding textures
   useEffect(() => {
     const state = sceneStateRef.current;
     if (!state) return;
     state.targetLighting = config.lighting;
   }, [config.lighting]);
 
-  // Rebuild tiles only when tile data or layout mode changes
   const tilesKey = JSON.stringify({ tiles: config.tiles, layoutMode: config.layoutMode });
   useEffect(() => {
     const state = sceneStateRef.current;
@@ -627,13 +634,20 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     state.rebuildTiles(configRef.current);
   }, [tilesKey]);
 
-  // Impart signature spin impulse when FL Studio-style slide-out triggers
   useEffect(() => {
     if (slidePulse <= 0) return;
     const state = sceneStateRef.current;
     if (!state) return;
-    state.spinVelocity = { x: 0.016, y: 0.14 };
+    state.spinVelocity = { x: 0.01, y: 0.085 };
   }, [slidePulse]);
+
+  useEffect(() => {
+    if (resetRotationPulse <= 0) return;
+    const state = sceneStateRef.current;
+    if (!state) return;
+    state.spinVelocity = { x: 0, y: 0 };
+    state.resettingRotation = true;
+  }, [resetRotationPulse]);
 
   return <div ref={hostRef} className="globe-canvas-host" style={{ width: diameter, height: diameter }} />;
 };

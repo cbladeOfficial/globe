@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  BookOpen,
   Check,
   Command,
+  Compass,
   Crosshair,
   FolderOpen,
   Globe,
@@ -86,6 +88,8 @@ export const StudioApp: React.FC = () => {
   const [testStatus, setTestStatus] = useState<string | null>(null);
   const [dropActive, setDropActive] = useState(false);
   const [shortcutDraft, setShortcutDraft] = useState('CommandOrControl+Shift+Space');
+  const [resetShortcutDraft, setResetShortcutDraft] = useState('CommandOrControl+Shift+R');
+  const [helpShortcutDraft, setHelpShortcutDraft] = useState('CommandOrControl+Shift+H');
   const [shortcutFeedback, setShortcutFeedback] = useState<{ ok: boolean; msg: string } | null>(
     null
   );
@@ -97,6 +101,8 @@ export const StudioApp: React.FC = () => {
     api.getConfig().then((cfg) => {
       setConfig(cfg);
       setShortcutDraft(cfg.searchShortcut || 'CommandOrControl+Shift+Space');
+      setResetShortcutDraft(cfg.resetRotationShortcut || 'CommandOrControl+Shift+R');
+      setHelpShortcutDraft(cfg.helpShortcut || 'CommandOrControl+Shift+H');
       if (cfg.tiles.length > 0) {
         setSelectedTileId((prev) => prev ?? cfg.tiles[0].id);
       }
@@ -104,9 +110,9 @@ export const StudioApp: React.FC = () => {
 
     const offCfg = api.onConfigUpdated((cfg) => {
       setConfig(cfg);
-      if (cfg.searchShortcut) {
-        setShortcutDraft(cfg.searchShortcut);
-      }
+      if (cfg.searchShortcut) setShortcutDraft(cfg.searchShortcut);
+      if (cfg.resetRotationShortcut) setResetShortcutDraft(cfg.resetRotationShortcut);
+      if (cfg.helpShortcut) setHelpShortcutDraft(cfg.helpShortcut);
     });
 
     const offEdit = api.onStudioEditTile((tileId) => {
@@ -386,6 +392,15 @@ export const StudioApp: React.FC = () => {
         </nav>
 
         <div className="studio-window-controls">
+          <button
+            type="button"
+            className="win-ctrl-btn"
+            title="Help & Shortcuts"
+            aria-label="Open Help"
+            onClick={() => window.globeAPI?.openHelp()}
+          >
+            <BookOpen size={14} strokeWidth={1.75} />
+          </button>
           <button
             type="button"
             className="win-ctrl-btn"
@@ -1197,9 +1212,9 @@ export const StudioApp: React.FC = () => {
 
                 <label className="toggle-row">
                   <div>
-                    <div className="toggle-title">Always on Top</div>
+                    <div className="toggle-title">Float Above Windows</div>
                     <div className="toggle-sub">
-                      Keep the 3D sphere floating above open desktop windows.
+                      Off by default so the globe stays only on your desktop behind active windows.
                     </div>
                   </div>
                   <input
@@ -1211,9 +1226,25 @@ export const StudioApp: React.FC = () => {
 
                 <label className="toggle-row">
                   <div>
-                    <div className="toggle-title">Slide-Out Reveal on Launch</div>
+                    <div className="toggle-title">Launch Centered on Screen</div>
                     <div className="toggle-sub">
-                      Play the FL Studio-inspired horizontal slide-out animation when Globe opens.
+                      Start Globe at the center of your primary desktop on every launch.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={config.launchAtCenterOnStart !== false}
+                    onChange={(e) =>
+                      persistConfig({ ...config, launchAtCenterOnStart: e.target.checked })
+                    }
+                  />
+                </label>
+
+                <label className="toggle-row">
+                  <div>
+                    <div className="toggle-title">Slide & Scale In on Launch</div>
+                    <div className="toggle-sub">
+                      Play the smooth center slide-and-scale reveal animation when Globe opens.
                     </div>
                   </div>
                   <input
@@ -1380,14 +1411,100 @@ export const StudioApp: React.FC = () => {
                 )}
               </div>
 
+              <div className="two-col-fields" style={{ marginTop: 12 }}>
+                <div className="field-row">
+                  <span className="field-label">Reset Rotation Shortcut</span>
+                  <div className="input-with-actions">
+                    <input
+                      type="text"
+                      className="mono-input"
+                      value={resetShortcutDraft}
+                      onChange={(e) => setResetShortcutDraft(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={async () => {
+                        const res = await window.globeAPI?.registerShortcut(
+                          'resetRotation',
+                          resetShortcutDraft
+                        );
+                        if (!res) return;
+                        if (res.ok) {
+                          setConfig(res.config);
+                          setShortcutFeedback({
+                            ok: true,
+                            msg: `Reset rotation shortcut: ${res.config.resetRotationShortcut}`,
+                          });
+                        } else {
+                          setShortcutFeedback({
+                            ok: false,
+                            msg: res.error || 'Could not register shortcut',
+                          });
+                        }
+                        window.setTimeout(() => setShortcutFeedback(null), 3000);
+                      }}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+
+                <div className="field-row">
+                  <span className="field-label">Local Help Shortcut</span>
+                  <div className="input-with-actions">
+                    <input
+                      type="text"
+                      className="mono-input"
+                      value={helpShortcutDraft}
+                      onChange={(e) => setHelpShortcutDraft(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={async () => {
+                        const res = await window.globeAPI?.registerShortcut(
+                          'help',
+                          helpShortcutDraft
+                        );
+                        if (!res) return;
+                        if (res.ok) {
+                          setConfig(res.config);
+                          setShortcutFeedback({
+                            ok: true,
+                            msg: `Help shortcut: ${res.config.helpShortcut}`,
+                          });
+                        } else {
+                          setShortcutFeedback({
+                            ok: false,
+                            msg: res.error || 'Could not register shortcut',
+                          });
+                        }
+                        window.setTimeout(() => setShortcutFeedback(null), 3000);
+                      }}
+                    >
+                      Apply
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               <div className="btn-row" style={{ marginTop: 16 }}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => window.globeAPI?.resetGlobeRotation()}
+                >
+                  <Compass size={13} strokeWidth={1.75} />
+                  <span>Reset Rotation</span>
+                </button>
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => window.globeAPI?.replaySlideOut()}
                 >
                   <MoveHorizontal size={13} strokeWidth={1.75} />
-                  <span>Replay Slide-Out</span>
+                  <span>Replay Slide-In</span>
                 </button>
                 <button
                   type="button"
@@ -1395,12 +1512,21 @@ export const StudioApp: React.FC = () => {
                   onClick={() => window.globeAPI?.resetWindowPosition()}
                 >
                   <Crosshair size={13} strokeWidth={1.75} />
-                  <span>Reset Position</span>
+                  <span>Center on Screen</span>
                 </button>
                 <button
                   type="button"
                   className="btn-secondary"
-                  onClick={() => persistConfig(createDefaultConfig())}
+                  onClick={async () => {
+                    const def = createDefaultConfig();
+                    await persistConfig(def);
+                    await window.globeAPI?.registerShortcut('search', def.searchShortcut);
+                    await window.globeAPI?.registerShortcut(
+                      'resetRotation',
+                      def.resetRotationShortcut
+                    );
+                    await window.globeAPI?.registerShortcut('help', def.helpShortcut);
+                  }}
                 >
                   <RefreshCw size={13} strokeWidth={1.75} />
                   <span>Restore Defaults</span>
@@ -1432,6 +1558,24 @@ export const StudioApp: React.FC = () => {
                     )}
                   </span>
                   <span className="cheat-desc">Toggle centered macOS search box over globe</span>
+                </div>
+                <div className="cheat-item">
+                  <span className="cheat-key">
+                    {(config.resetRotationShortcut || 'CommandOrControl+Shift+R').replace(
+                      'CommandOrControl',
+                      'Ctrl/Cmd'
+                    )}
+                  </span>
+                  <span className="cheat-desc">Reset sphere to initial starting rotation</span>
+                </div>
+                <div className="cheat-item">
+                  <span className="cheat-key">
+                    {(config.helpShortcut || 'CommandOrControl+Shift+H').replace(
+                      'CommandOrControl',
+                      'Ctrl/Cmd'
+                    )}
+                  </span>
+                  <span className="cheat-desc">Open local Help & Shortcuts reference page</span>
                 </div>
               </div>
             </section>

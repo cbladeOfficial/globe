@@ -1,6 +1,6 @@
 {
   "name": "globe-launcher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "3D spherical desktop shortcut and command launcher with dynamic lighting and tile layouts",
   "main": "dist-electron/electron/main.js",
   "author": "Ayush",

@@ -16,6 +16,7 @@ import { loadConfig, saveConfig } from './configStore';
 import { extractFileInfo, launchTile } from './launcher';
 import { LIGHTING_PRESETS, randomizeTilesFromReference } from '../src/shared/palette';
 import type { ContextMenuPayload, GlobeConfig, LightingPreset } from '../src/shared/types';
+import type { ShortcutRole } from './preload';
 
 const isDev = !app.isPackaged;
 const DEV_SERVER_URL = 'http://localhost:5173';
@@ -23,6 +24,7 @@ const DEV_SERVER_URL = 'http://localhost:5173';
 let globeWindow: BrowserWindow | null = null;
 let menuWindow: BrowserWindow | null = null;
 let studioWindow: BrowserWindow | null = null;
+let helpWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let currentConfig: GlobeConfig;
 let isQuitting = false;
@@ -31,60 +33,18 @@ let dragInterval: NodeJS.Timeout | null = null;
 let dragStartCursor: { x: number; y: number } | null = null;
 let dragStartBounds: Electron.Rectangle | null = null;
 let isSearchOpen = false;
-let registeredShortcut: string | null = null;
+
+const registeredShortcuts: Record<ShortcutRole, string | null> = {
+  search: null,
+  resetRotation: null,
+  help: null,
+};
 
 function getStageDimensions(globeSize: number): { width: number; height: number } {
   return {
     width: Math.max(Math.round(globeSize * 1.48), 360),
     height: Math.max(Math.round(globeSize * 1.42), 300),
   };
-}
-
-function triggerSearchOverlay(): void {
-  if (!globeWindow || globeWindow.isDestroyed()) {
-    createGlobeWindow();
-  }
-  if (!globeWindow) return;
-
-  if (!globeWindow.isVisible()) {
-    globeWindow.show();
-  }
-  isSearchOpen = true;
-  if (process.platform === 'win32' || process.platform === 'darwin') {
-    globeWindow.setIgnoreMouseEvents(false);
-  }
-  globeWindow.focus();
-  globeWindow.webContents.send('globe:toggle-search');
-}
-
-function registerGlobalSearchShortcut(accelerator: string): { ok: boolean; error?: string } {
-  const trimmed = accelerator.trim();
-  if (!trimmed) {
-    return { ok: false, error: 'Shortcut cannot be empty.' };
-  }
-  if (registeredShortcut) {
-    try {
-      globalShortcut.unregister(registeredShortcut);
-    } catch {
-      // Ignore unregister errors
-    }
-    registeredShortcut = null;
-  }
-  try {
-    const ok = globalShortcut.register(trimmed, () => {
-      triggerSearchOverlay();
-    });
-    if (!ok) {
-      return { ok: false, error: `Shortcut "${trimmed}" is unavailable or reserved by the OS.` };
-    }
-    registeredShortcut = trimmed;
-    return { ok: true };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : `Invalid shortcut "${trimmed}"`,
-    };
-  }
 }
 
 function getAppIconPath(): string {
@@ -110,12 +70,20 @@ function loadPage(win: BrowserWindow, pageFile: string): void {
 }
 
 function broadcastConfig(cfg: GlobeConfig): void {
-  const targets = [globeWindow, menuWindow, studioWindow];
+  const targets = [globeWindow, menuWindow, studioWindow, helpWindow];
   for (const win of targets) {
     if (win && !win.isDestroyed()) {
       win.webContents.send('globe:config-updated', cfg);
     }
   }
+}
+
+function getCenteredWorkAreaPosition(width: number, height: number): { x: number; y: number } {
+  const wa = screen.getPrimaryDisplay().workArea;
+  return {
+    x: Math.round(wa.x + (wa.width - width) / 2),
+    y: Math.round(wa.y + (wa.height - height) / 2),
+  };
 }
 
 function clampPositionToWorkArea(
@@ -131,21 +99,92 @@ function clampPositionToWorkArea(
   return { x: Math.round(clampedX), y: Math.round(clampedY) };
 }
 
+function triggerSearchOverlay(): void {
+  if (!globeWindow || globeWindow.isDestroyed()) {
+    createGlobeWindow();
+  }
+  if (!globeWindow) return;
+
+  if (!globeWindow.isVisible()) {
+    globeWindow.show();
+  }
+  isSearchOpen = true;
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    globeWindow.setIgnoreMouseEvents(false);
+  }
+  globeWindow.focus();
+  globeWindow.webContents.send('globe:toggle-search');
+}
+
+function triggerResetRotation(): void {
+  if (!globeWindow || globeWindow.isDestroyed()) return;
+  if (!globeWindow.isVisible()) {
+    globeWindow.showInactive();
+  }
+  globeWindow.webContents.send('globe:reset-rotation');
+}
+
+function registerShortcutForRole(
+  role: ShortcutRole,
+  accelerator: string
+): { ok: boolean; error?: string } {
+  const trimmed = accelerator.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Shortcut cannot be empty.' };
+  }
+
+  const prev = registeredShortcuts[role];
+  if (prev) {
+    try {
+      globalShortcut.unregister(prev);
+    } catch {
+      // Ignore unregister errors
+    }
+    registeredShortcuts[role] = null;
+  }
+
+  const action =
+    role === 'search'
+      ? triggerSearchOverlay
+      : role === 'resetRotation'
+        ? triggerResetRotation
+        : openHelpWindow;
+
+  try {
+    const ok = globalShortcut.register(trimmed, action);
+    if (!ok) {
+      return { ok: false, error: `Shortcut "${trimmed}" is unavailable or reserved by the OS.` };
+    }
+    registeredShortcuts[role] = trimmed;
+    return { ok: true };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : `Invalid shortcut "${trimmed}"`,
+    };
+  }
+}
+
+function registerAllShortcuts(): void {
+  registerShortcutForRole('search', currentConfig.searchShortcut || 'CommandOrControl+Shift+Space');
+  registerShortcutForRole(
+    'resetRotation',
+    currentConfig.resetRotationShortcut || 'CommandOrControl+Shift+R'
+  );
+  registerShortcutForRole('help', currentConfig.helpShortcut || 'CommandOrControl+Shift+H');
+}
+
 function createGlobeWindow(): void {
   const { width, height } = getStageDimensions(currentConfig.globeSize);
-  const primary = screen.getPrimaryDisplay().workArea;
-
-  const initialPos = currentConfig.windowPosition
-    ? clampPositionToWorkArea(
-        currentConfig.windowPosition.x,
-        currentConfig.windowPosition.y,
+  const useCenter = currentConfig.launchAtCenterOnStart !== false || !currentConfig.windowPosition;
+  const initialPos = useCenter
+    ? getCenteredWorkAreaPosition(width, height)
+    : clampPositionToWorkArea(
+        currentConfig.windowPosition!.x,
+        currentConfig.windowPosition!.y,
         width,
         height
-      )
-    : {
-        x: Math.round(primary.x + primary.width - width - 48),
-        y: Math.round(primary.y + (primary.height - height) / 2),
-      };
+      );
 
   globeWindow = new BrowserWindow({
     width,
@@ -156,6 +195,7 @@ function createGlobeWindow(): void {
     frame: false,
     hasShadow: false,
     resizable: false,
+    minimizable: false,
     maximizable: false,
     fullscreenable: false,
     skipTaskbar: true,
@@ -169,7 +209,7 @@ function createGlobeWindow(): void {
     },
   });
 
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && currentConfig.alwaysOnTop) {
     globeWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   }
 
@@ -184,6 +224,12 @@ function createGlobeWindow(): void {
     if (currentConfig.slideOutOnLaunch) {
       globeWindow.webContents.send('globe:replay-slide-out');
     }
+    // Defer auxiliary context menu creation until after the globe is visible for fast boot
+    setTimeout(() => {
+      if (!menuWindow || menuWindow.isDestroyed()) {
+        createMenuWindow();
+      }
+    }, 600);
   });
 
   globeWindow.on('closed', () => {
@@ -192,9 +238,10 @@ function createGlobeWindow(): void {
 }
 
 function createMenuWindow(): void {
+  if (menuWindow && !menuWindow.isDestroyed()) return;
   menuWindow = new BrowserWindow({
-    width: 278,
-    height: 504,
+    width: 282,
+    height: 556,
     transparent: true,
     frame: false,
     hasShadow: false,
@@ -266,6 +313,44 @@ function openStudioWindow(editTileId: string | null = null): void {
   });
 }
 
+function openHelpWindow(): void {
+  if (helpWindow && !helpWindow.isDestroyed()) {
+    if (helpWindow.isMinimized()) helpWindow.restore();
+    helpWindow.show();
+    helpWindow.focus();
+    return;
+  }
+
+  const iconPath = getAppIconPath();
+
+  helpWindow = new BrowserWindow({
+    width: 820,
+    height: 620,
+    minWidth: 660,
+    minHeight: 480,
+    frame: false,
+    backgroundColor: '#0C0D10',
+    show: false,
+    icon: iconPath || undefined,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  loadPage(helpWindow, 'help.html');
+
+  helpWindow.once('ready-to-show', () => {
+    if (!helpWindow) return;
+    helpWindow.show();
+  });
+
+  helpWindow.on('closed', () => {
+    helpWindow = null;
+  });
+}
+
 function showGlobeAndSlideOut(): void {
   if (!globeWindow || globeWindow.isDestroyed()) {
     createGlobeWindow();
@@ -293,8 +378,16 @@ function updateTrayMenu(): void {
   if (!tray) return;
   const menu = Menu.buildFromTemplate([
     {
-      label: 'Slide Out Globe',
+      label: 'Slide In Globe',
       click: () => showGlobeAndSlideOut(),
+    },
+    {
+      label: 'Search Tiles & Commands...',
+      click: () => triggerSearchOverlay(),
+    },
+    {
+      label: 'Reset Rotation',
+      click: () => triggerResetRotation(),
     },
     {
       label: 'Hide Globe',
@@ -306,6 +399,10 @@ function updateTrayMenu(): void {
     {
       label: 'Open Globe Studio',
       click: () => openStudioWindow(null),
+    },
+    {
+      label: 'Help & Shortcuts',
+      click: () => openHelpWindow(),
     },
     {
       label: 'Randomize Tile Colors',
@@ -364,7 +461,7 @@ function updateTrayMenu(): void {
       },
     },
     {
-      label: 'Always on Top',
+      label: 'Float Above Windows',
       type: 'checkbox',
       checked: currentConfig.alwaysOnTop,
       click: (item) => {
@@ -502,19 +599,33 @@ function registerIpcHandlers(): void {
     }
   });
 
+  ipcMain.on('globe:open-search', () => {
+    triggerSearchOverlay();
+  });
+
   ipcMain.on('globe:search-closed', () => {
     isSearchOpen = false;
   });
 
-  ipcMain.handle('globe:register-search-shortcut', (_e, accelerator: string) => {
-    const prev = currentConfig.searchShortcut;
-    const res = registerGlobalSearchShortcut(accelerator);
+  ipcMain.on('globe:reset-rotation-req', () => {
+    triggerResetRotation();
+  });
+
+  ipcMain.handle('globe:register-shortcut', (_e, role: ShortcutRole, accelerator: string) => {
+    const fieldMap: Record<ShortcutRole, 'searchShortcut' | 'resetRotationShortcut' | 'helpShortcut'> =
+      {
+        search: 'searchShortcut',
+        resetRotation: 'resetRotationShortcut',
+        help: 'helpShortcut',
+      };
+    const key = fieldMap[role];
+    const prev = currentConfig[key];
+    const res = registerShortcutForRole(role, accelerator);
     if (!res.ok) {
-      // Restore previous shortcut if the new one failed
-      if (prev) registerGlobalSearchShortcut(prev);
+      if (prev) registerShortcutForRole(role, prev);
       return { ok: false, error: res.error, config: currentConfig };
     }
-    currentConfig = saveConfig({ ...currentConfig, searchShortcut: accelerator.trim() });
+    currentConfig = saveConfig({ ...currentConfig, [key]: accelerator.trim() });
     broadcastConfig(currentConfig);
     return { ok: true, config: currentConfig };
   });
@@ -558,11 +669,9 @@ function registerIpcHandlers(): void {
   ipcMain.handle('globe:reset-position', () => {
     if (!globeWindow || globeWindow.isDestroyed()) return;
     const { width, height } = getStageDimensions(currentConfig.globeSize);
-    const wa = screen.getPrimaryDisplay().workArea;
-    const x = Math.round(wa.x + wa.width - width - 48);
-    const y = Math.round(wa.y + (wa.height - height) / 2);
-    globeWindow.setBounds({ x, y, width, height });
-    currentConfig = saveConfig({ ...currentConfig, windowPosition: { x, y } });
+    const pos = getCenteredWorkAreaPosition(width, height);
+    globeWindow.setBounds({ x: pos.x, y: pos.y, width, height });
+    currentConfig = saveConfig({ ...currentConfig, windowPosition: pos });
   });
 
   ipcMain.on('globe:open-context-menu', (_e, payload: ContextMenuPayload) => {
@@ -571,8 +680,9 @@ function registerIpcHandlers(): void {
     }
     if (!menuWindow) return;
 
-    const menuWidth = 278;
-    const menuHeight = 504;
+    const bounds = menuWindow.getBounds();
+    const menuWidth = 282;
+    const menuHeight = Math.max(460, bounds.height || 556);
     const display = screen.getDisplayNearestPoint({
       x: Math.round(payload.screenX),
       y: Math.round(payload.screenY),
@@ -599,6 +709,21 @@ function registerIpcHandlers(): void {
     menuWindow.focus();
   });
 
+  ipcMain.on('menu:resize', (_e, height: number) => {
+    if (!menuWindow || menuWindow.isDestroyed()) return;
+    const bounds = menuWindow.getBounds();
+    const clampedH = Math.max(320, Math.min(680, Math.ceil(height)));
+    if (Math.abs(bounds.height - clampedH) > 2) {
+      const display = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y });
+      const wa = display.workArea;
+      const adjustedY =
+        bounds.y + clampedH > wa.y + wa.height
+          ? Math.max(wa.y + 6, wa.y + wa.height - clampedH - 8)
+          : bounds.y;
+      menuWindow.setBounds({ x: bounds.x, y: adjustedY, width: bounds.width, height: clampedH });
+    }
+  });
+
   ipcMain.on('menu:close', () => {
     if (menuWindow && !menuWindow.isDestroyed() && menuWindow.isVisible()) {
       menuWindow.hide();
@@ -618,6 +743,22 @@ function registerIpcHandlers(): void {
   ipcMain.on('studio:minimize', () => {
     if (studioWindow && !studioWindow.isDestroyed()) {
       studioWindow.minimize();
+    }
+  });
+
+  ipcMain.on('help:open', () => {
+    openHelpWindow();
+  });
+
+  ipcMain.on('help:close', () => {
+    if (helpWindow && !helpWindow.isDestroyed()) {
+      helpWindow.close();
+    }
+  });
+
+  ipcMain.on('help:minimize', () => {
+    if (helpWindow && !helpWindow.isDestroyed()) {
+      helpWindow.minimize();
     }
   });
 
@@ -664,7 +805,6 @@ if (!gotLock) {
 
   app.whenReady().then(() => {
     currentConfig = loadConfig();
-    // Sync initial login item setting status
     try {
       const osAuto = getAutoStartEnabled();
       if (osAuto !== currentConfig.autoStart && app.isPackaged) {
@@ -676,9 +816,8 @@ if (!gotLock) {
 
     registerIpcHandlers();
     createGlobeWindow();
-    createMenuWindow();
     createTray();
-    registerGlobalSearchShortcut(currentConfig.searchShortcut || 'CommandOrControl+Shift+Space');
+    registerAllShortcuts();
 
     app.on('activate', () => {
       showGlobeAndSlideOut();
@@ -690,7 +829,6 @@ if (!gotLock) {
   });
 
   app.on('window-all-closed', () => {
-    // Keep desktop launcher alive in system tray unless explicitly quit
     if (isQuitting) {
       app.quit();
     }

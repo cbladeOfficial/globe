@@ -1,0 +1,196 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BookOpen,
+  Command,
+  Compass,
+  Grid2x2,
+  Keyboard,
+  Minus,
+  Monitor,
+  MousePointer,
+  Search,
+  Sliders,
+  Sun,
+  X,
+} from 'lucide-react';
+import { createDefaultConfig } from '../shared/palette';
+import type { GlobeConfig } from '../shared/types';
+import './help.css';
+
+declare global {
+  interface Window {
+    globeAPI?: import('../../electron/preload').GlobeAPI;
+  }
+}
+
+export const HelpApp: React.FC = () => {
+  const [config, setConfig] = useState<GlobeConfig>(() => createDefaultConfig());
+
+  useEffect(() => {
+    const api = window.globeAPI;
+    if (!api) return;
+    api.getConfig().then(setConfig);
+    return api.onConfigUpdated(setConfig);
+  }, []);
+
+  const fmt = (acc: string) => acc.replace('CommandOrControl', 'Ctrl / Cmd');
+
+  return (
+    <div className="help-root">
+      <header className="help-titlebar">
+        <div className="help-brand">
+          <BookOpen size={16} strokeWidth={1.75} className="lucide-icon help-brand-ico" />
+          <span className="help-brand-title">Globe Reference Guide</span>
+          <span className="help-version-pill">Local Offline Docs</span>
+        </div>
+
+        <div className="help-actions">
+          <button
+            type="button"
+            className="help-studio-btn"
+            onClick={() => window.globeAPI?.openStudio(null)}
+          >
+            <Sliders size={13} strokeWidth={1.75} />
+            <span>Open Studio</span>
+          </button>
+          <button
+            type="button"
+            className="win-ctrl-btn"
+            aria-label="Minimize Help"
+            onClick={() => window.globeAPI?.minimizeHelp()}
+          >
+            <Minus size={14} strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            className="win-ctrl-btn is-close"
+            aria-label="Close Help"
+            onClick={() => window.globeAPI?.closeHelp()}
+          >
+            <X size={14} strokeWidth={1.75} />
+          </button>
+        </div>
+      </header>
+
+      <main className="help-scroll">
+        <section className="help-hero-card">
+          <h1>Desktop Spherical Shortcut & Command Launcher</h1>
+          <p>
+            Globe sits cleanly on your desktop behind open application windows, mapping shortcuts,
+            folders, URLs, and shell commands onto a 3D rotatable sphere with directional lighting.
+          </p>
+        </section>
+
+        <div className="help-grid">
+          <section className="help-card">
+            <div className="help-card-head">
+              <MousePointer size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Mouse & Sphere Controls</h2>
+            </div>
+            <div className="help-list">
+              <div className="help-row">
+                <span className="help-key">Left Click + Drag</span>
+                <span className="help-desc">Spin the sphere freely in all 360-degree directions.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">Left Click Tile</span>
+                <span className="help-desc">Launch the tile application, folder, URL, or command.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">Right Click + Drag</span>
+                <span className="help-desc">Reposition the globe anywhere on your desktop.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">Right Click</span>
+                <span className="help-desc">Open the macOS-style frosted quick context menu.</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="help-card">
+            <div className="help-card-head">
+              <Keyboard size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Keyboard Shortcuts</h2>
+            </div>
+            <div className="help-list">
+              <div className="help-row">
+                <span className="help-key">{fmt(config.searchShortcut)}</span>
+                <span className="help-desc">Toggle the centered macOS search box over the globe.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">{fmt(config.resetRotationShortcut)}</span>
+                <span className="help-desc">Smoothly reset the sphere back to its initial angle.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">{fmt(config.helpShortcut)} / F1</span>
+                <span className="help-desc">Open this local Help & Shortcuts reference window.</span>
+              </div>
+              <div className="help-row">
+                <span className="help-key">Esc</span>
+                <span className="help-desc">Close the search overlay or context menu.</span>
+              </div>
+            </div>
+          </section>
+
+          <section className="help-card">
+            <div className="help-card-head">
+              <Grid2x2 size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Square & Brick Tile Layouts</h2>
+            </div>
+            <p className="help-body">
+              Tiles wrap onto the sphere as curved 3D square patches. When the tile count is a
+              perfect square (4, 9, 16, 25), Auto mode arranges them into an aligned square grid.
+              Any other count automatically shifts alternating rows into a running-bond brick
+              layout. You can also force Square or Brick manually in the context menu or Studio.
+            </p>
+          </section>
+
+          <section className="help-card">
+            <div className="help-card-head">
+              <Search size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Centered Search Overlay</h2>
+            </div>
+            <p className="help-body">
+              Access the macOS-style search box via your global keyboard shortcut or the Search
+              option in the right-click context menu. Filter tiles with Up/Down arrow keys, press
+              Enter to launch, or execute an arbitrary URL or command directly. Click the macOS
+              close button next to the search bar or press Esc to dismiss.
+            </p>
+          </section>
+
+          <section className="help-card">
+            <div className="help-card-head">
+              <Sun size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Directional Lighting & Palette</h2>
+            </div>
+            <p className="help-body">
+              Switch between Studio Top + Side, Top Zenith, Left Side, Right Side, Dual Sides, or
+              fine-tune azimuth, elevation, intensity, and tint in Studio. Tile colors support both
+              the 9-swatch Reference Vibrant palette and Dark Satin harmonies, plus per-tile custom
+              colors, extracted .exe/.lnk/.app icons, text monograms, and offline/online stock icons.
+            </p>
+          </section>
+
+          <section className="help-card">
+            <div className="help-card-head">
+              <Monitor size={15} strokeWidth={1.75} className="lucide-icon" />
+              <h2>Desktop Visibility & Scaling</h2>
+            </div>
+            <p className="help-body">
+              By default, Globe launches at the center of your primary display, stays behind active
+              application windows on your desktop, and scales proportionally only via the Desktop
+              settings tab in Studio (140 px to 480 px). Enable Auto-Start with Desktop in Studio
+              or the context menu to launch automatically at sign-in.
+            </p>
+          </section>
+        </div>
+
+        <section className="help-footer-strip">
+          <Compass size={14} strokeWidth={1.75} className="lucide-icon" />
+          <span>Tip: Drag any .exe, .lnk shortcut, .app bundle, or folder directly onto Globe Studio to add a tile with its extracted icon.</span>
+          <Command size={14} strokeWidth={1.75} className="lucide-icon" />
+        </section>
+      </main>
+    </div>
+  );
+};

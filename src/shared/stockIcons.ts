@@ -185,7 +185,7 @@ export function buildStockSvg(name: string | undefined, color: string): string |
   if (!name) return null;
   const entry = OFFLINE_STOCK_ICONS.find((i) => i.name.toLowerCase() === name.toLowerCase());
   if (!entry) return null;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${entry.paths}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">${entry.paths}</svg>`;
 }
 
 export interface OnlineIconResult {

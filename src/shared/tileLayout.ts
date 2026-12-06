@@ -9,6 +9,8 @@ export interface SphericalTileSlot {
   thetaSpan: number;
   /** Angular height in radians */
   phiSpan: number;
+  /** Physical width / height ratio on the sphere surface at phiCenter */
+  surfaceAspect: number;
   /** Row index (0 = top active row) */
   row: number;
   /** Column index */
@@ -99,13 +101,13 @@ export function computeGlobeLayout(
   const maxActiveCols = activeRowCounts.length > 0 ? Math.max(...activeRowCounts) : 3;
 
   // Determine how many columns wrap around 360 degrees so each tile keeps ~1:1 spherical aspect
-  // Typical comfortable tile angular width is 30deg - 40deg (9 to 12 columns around equator)
-  const colsAround = Math.max(9, Math.min(14, maxActiveCols >= 6 ? maxActiveCols + 4 : 10));
-  const totalRings = Math.max(activeRowCounts.length, activeRowCounts.length <= 3 ? 5 : 5);
+  // With 12 columns (30deg each) and 5 rings across +-72deg (28.8deg each), equator tiles are ~1:1 square
+  const colsAround = Math.max(11, Math.min(14, maxActiveCols >= 7 ? maxActiveCols + 4 : 12));
+  const totalRings = Math.max(activeRowCounts.length, 5);
 
   const thetaStep = (Math.PI * 2) / colsAround;
-  // Span latitudes from roughly -66 deg to +66 deg (leaving clean polar caps like Wikipedia globe)
-  const maxLat = (66 * Math.PI) / 180;
+  // Span latitudes from -72 deg to +72 deg (leaving clean polar caps)
+  const maxLat = (72 * Math.PI) / 180;
   const phiStep = (maxLat * 2) / totalRings;
 
   const startActiveRing = Math.floor((totalRings - activeRowCounts.length) / 2);
@@ -154,11 +156,16 @@ export function computeGlobeLayout(
       const thetaCenter = signedCol * thetaStep + brickShift + evenCenterShift;
       const assigned = slotAssignment.get(`${ring}:${col}`) ?? null;
 
+      const thetaSpan = thetaStep * gapFactor;
+      const phiSpan = phiStep * gapFactor;
+      const surfaceAspect = Math.max(0.45, (thetaSpan * Math.cos(phiCenter)) / phiSpan);
+
       slots.push({
         thetaCenter,
         phiCenter,
-        thetaSpan: thetaStep * gapFactor,
-        phiSpan: phiStep * gapFactor,
+        thetaSpan,
+        phiSpan,
+        surfaceAspect,
         row: ring,
         col,
         tile: assigned,

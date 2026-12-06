@@ -42,11 +42,13 @@ export type LayoutMode = 'auto' | 'square' | 'brick';
 export type PaletteStyle = 'reference-vibrant' | 'dark-satin';
 
 export interface GlobeConfig {
+  configVersion?: number;
   tiles: TileItem[];
   layoutMode: LayoutMode;
   paletteStyle: PaletteStyle;
   globeSize: number;
   alwaysOnTop: boolean;
+  launchAtCenterOnStart: boolean;
   autoStart: boolean;
   slideOutOnLaunch: boolean;
   lighting: LightingConfig;
@@ -54,6 +56,8 @@ export interface GlobeConfig {
   idleSpinSpeed: number;
   showTileLabelsOnHover: boolean;
   searchShortcut: string;
+  resetRotationShortcut: string;
+  helpShortcut: string;
 }
 
 export interface ContextMenuPayload {

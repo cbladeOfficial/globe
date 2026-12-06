@@ -16,6 +16,7 @@ export const GlobeApp: React.FC = () => {
   const [hoveredTile, setHoveredTile] = useState<TileItem | null>(null);
   const [slideKey, setSlideKey] = useState<number>(1);
   const [sliding, setSliding] = useState<boolean>(true);
+  const [resetRotPulse, setResetRotPulse] = useState<number>(0);
   const [launchNotice, setLaunchNotice] = useState<string | null>(null);
 
   const [searchOpen, setSearchOpen] = useState<boolean>(false);
@@ -49,6 +50,10 @@ export const GlobeApp: React.FC = () => {
       });
     });
 
+    const offResetRot = api.onResetRotation(() => {
+      setResetRotPulse((p) => p + 1);
+    });
+
     const offSearch = api.onToggleSearch(() => {
       setSearchOpen((prev) => {
         if (prev) {
@@ -64,10 +69,20 @@ export const GlobeApp: React.FC = () => {
       });
     });
 
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'F1') {
+        e.preventDefault();
+        api.openHelp();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+
     return () => {
       offCfg();
       offSlide();
+      offResetRot();
       offSearch();
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
 
@@ -82,7 +97,7 @@ export const GlobeApp: React.FC = () => {
 
   useEffect(() => {
     if (!sliding) return;
-    const timer = window.setTimeout(() => setSliding(false), 620);
+    const timer = window.setTimeout(() => setSliding(false), 500);
     return () => window.clearTimeout(timer);
   }, [slideKey, sliding]);
 
@@ -181,23 +196,6 @@ export const GlobeApp: React.FC = () => {
   const scaleRatio = Math.max(0.68, Math.min(1.45, diameter / 272));
   const searchBarWidth = Math.max(248, Math.round(diameter * 1.18));
 
-  const lightingGlowStyle = (() => {
-    const p = config.lighting.preset;
-    if (p === 'top-zenith') {
-      return 'radial-gradient(circle at 50% 14%, rgba(255, 250, 240, 0.16), transparent 62%)';
-    }
-    if (p === 'left-rim') {
-      return 'radial-gradient(circle at 12% 48%, rgba(240, 198, 140, 0.16), transparent 60%)';
-    }
-    if (p === 'right-rim') {
-      return 'radial-gradient(circle at 88% 48%, rgba(164, 218, 255, 0.16), transparent 60%)';
-    }
-    if (p === 'dual-sides') {
-      return 'radial-gradient(circle at 10% 50%, rgba(246, 180, 108, 0.14), transparent 48%), radial-gradient(circle at 90% 50%, rgba(91, 194, 231, 0.14), transparent 48%)';
-    }
-    return 'radial-gradient(circle at 30% 18%, rgba(255, 245, 228, 0.14), transparent 62%)';
-  })();
-
   const stageStyle = {
     '--globe-size': `${diameter}px`,
     '--globe-scale': scaleRatio,
@@ -213,32 +211,16 @@ export const GlobeApp: React.FC = () => {
         }
       }}
     >
-      {/* Subtle mechanical origin slit during FL Studio-style slide-out */}
-      <div
-        key={`anchor-${slideKey}`}
-        className={`globe-slide-anchor ${sliding ? 'is-active' : ''}`}
-        style={{
-          height: Math.round(diameter * 0.56),
-          left: `calc(50% - ${Math.round(diameter * 0.62)}px)`,
-        }}
-      />
-
       <div
         key={`carrier-${slideKey}`}
         className={`globe-carrier ${sliding ? 'is-sliding-out' : ''}`}
         style={{ width: diameter, height: diameter }}
       >
-        <div
-          className="globe-rim-aura"
-          style={{
-            inset: `-${Math.round(diameter * 0.055)}px`,
-            background: lightingGlowStyle,
-          }}
-        />
         <GlobeCanvas
           config={config}
           diameter={diameter}
           slidePulse={slideKey}
+          resetRotationPulse={resetRotPulse}
           onHoverTile={(tile) => setHoveredTile(tile)}
           onLaunchTile={handleLaunchTile}
           onOpenContextMenu={handleOpenContextMenu}
@@ -246,7 +228,6 @@ export const GlobeApp: React.FC = () => {
         />
       </div>
 
-      {/* macOS-style centered search bar + macOS-style close button (shortcut-only) */}
       {searchOpen && (
         <div
           className="macos-search-anchor"

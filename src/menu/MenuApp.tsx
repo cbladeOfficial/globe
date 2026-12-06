@@ -1,6 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
+  BookOpen,
   Check,
+  Compass,
   Crosshair,
   EyeOff,
   Grid2x2,
@@ -12,6 +14,7 @@ import {
   Plus,
   Power,
   RotateCcw,
+  Search,
   Shuffle,
   Sliders,
   Sun,
@@ -44,10 +47,18 @@ const LAYOUT_CHIPS: Array<{ id: LayoutMode; label: string }> = [
   { id: 'brick', label: 'Brick' },
 ];
 
+function formatShortKey(acc: string): string {
+  return acc
+    .replace('CommandOrControl', 'Ctrl')
+    .replace('Shift', 'Shift')
+    .replace('Alt', 'Alt');
+}
+
 export const MenuApp: React.FC = () => {
   const [config, setConfig] = useState<GlobeConfig>(() => createDefaultConfig());
   const [hoveredTileId, setHoveredTileId] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<number>(1);
+  const shellRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const api = window.globeAPI;
@@ -75,6 +86,19 @@ export const MenuApp: React.FC = () => {
     };
   }, []);
 
+  useLayoutEffect(() => {
+    const el = shellRef.current;
+    if (!el) return;
+    const measure = () => {
+      const h = el.getBoundingClientRect().height;
+      if (h > 0) window.globeAPI?.resizeContextMenu(h);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [openKey, hoveredTileId]);
+
   const hoveredTile = hoveredTileId
     ? config.tiles.find((t) => t.id === hoveredTileId) ?? null
     : null;
@@ -101,7 +125,13 @@ export const MenuApp: React.FC = () => {
   const close = () => window.globeAPI?.closeContextMenu();
 
   return (
-    <div key={openKey} className="mac-menu-shell" role="menu" aria-label="Globe Context Menu">
+    <div
+      ref={shellRef}
+      key={openKey}
+      className="mac-menu-shell"
+      role="menu"
+      aria-label="Globe Context Menu"
+    >
       <div className="mac-menu-header">
         <span className="mac-menu-brand">
           <span className="mac-brand-mark" />
@@ -128,6 +158,21 @@ export const MenuApp: React.FC = () => {
           <div className="mac-menu-sep" />
         </>
       )}
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          close();
+          window.globeAPI?.openSearchOverlay();
+        }}
+      >
+        <Search size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Search Tiles & Commands...</span>
+        <span className="mac-shortcut-hint">
+          {formatShortKey(config.searchShortcut || 'CommandOrControl+Shift+Space')}
+        </span>
+      </button>
 
       <button
         type="button"
@@ -249,8 +294,23 @@ export const MenuApp: React.FC = () => {
         onClick={() => updateConfig({ ...config, alwaysOnTop: !config.alwaysOnTop })}
       >
         <Pin size={14} strokeWidth={1.75} className="lucide-icon" />
-        <span className="mac-item-label">Always on Top</span>
+        <span className="mac-item-label">Float Above Windows</span>
         {config.alwaysOnTop && <Check size={13} strokeWidth={2} className="mac-check" />}
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.resetGlobeRotation();
+          close();
+        }}
+      >
+        <Compass size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Reset Rotation</span>
+        <span className="mac-shortcut-hint">
+          {formatShortKey(config.resetRotationShortcut || 'CommandOrControl+Shift+R')}
+        </span>
       </button>
 
       <button
@@ -262,7 +322,7 @@ export const MenuApp: React.FC = () => {
         }}
       >
         <MoveHorizontal size={14} strokeWidth={1.75} className="lucide-icon" />
-        <span className="mac-item-label">Replay Slide-Out</span>
+        <span className="mac-item-label">Replay Slide-In</span>
       </button>
 
       <button
@@ -274,10 +334,25 @@ export const MenuApp: React.FC = () => {
         }}
       >
         <Crosshair size={14} strokeWidth={1.75} className="lucide-icon" />
-        <span className="mac-item-label">Reset Position</span>
+        <span className="mac-item-label">Center on Screen</span>
       </button>
 
       <div className="mac-menu-sep" />
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => {
+          window.globeAPI?.openHelp();
+          close();
+        }}
+      >
+        <BookOpen size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Help & Shortcuts...</span>
+        <span className="mac-shortcut-hint">
+          {formatShortKey(config.helpShortcut || 'CommandOrControl+Shift+H')}
+        </span>
+      </button>
 
       <button
         type="button"
