@@ -47,6 +47,14 @@ let dragStartCursor: { x: number; y: number } | null = null;
 let dragStartBounds: Electron.Rectangle | null = null;
 let isSearchOpen = false;
 let lastMenuOpenAt = 0;
+let menuBlurIgnoreUntil = 0;
+let menuRequestSeq = 0;
+let pendingMenuReveal: {
+  requestId: number;
+  screenX: number;
+  screenY: number;
+  fallbackTimer?: NodeJS.Timeout;
+} | null = null;
 let launchSurfaceTimer: NodeJS.Timeout | null = null;
 
 const registeredShortcuts: Record<ShortcutRole, string | null> = {
@@ -387,6 +395,7 @@ function createMenuWindow(): void {
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
+    paintWhenInitiallyHidden: true,
     backgroundColor: '#00000000',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -398,13 +407,24 @@ function createMenuWindow(): void {
   loadPage(menuWindow, 'menu.html');
 
   menuWindow.on('blur', () => {
-    if (Date.now() - lastMenuOpenAt < 260) return;
+    if (Date.now() < menuBlurIgnoreUntil) return;
     if (menuWindow && menuWindow.isVisible()) {
       menuWindow.hide();
     }
   });
 
+  menuWindow.on('hide', () => {
+    if (pendingMenuReveal?.fallbackTimer) {
+      clearTimeout(pendingMenuReveal.fallbackTimer);
+    }
+    pendingMenuReveal = null;
+  });
+
   menuWindow.on('closed', () => {
+    if (pendingMenuReveal?.fallbackTimer) {
+      clearTimeout(pendingMenuReveal.fallbackTimer);
+    }
+    pendingMenuReveal = null;
     menuWindow = null;
   });
 }
@@ -853,27 +873,20 @@ function registerIpcHandlers(): void {
     currentConfig = saveConfig({ ...currentConfig, windowPosition: pos });
   });
 
-  ipcMain.on('globe:open-context-menu', (_e, payload: ContextMenuPayload) => {
-    if (Date.now() - lastMenuOpenAt < 180) return;
-    if (!menuWindow || menuWindow.isDestroyed()) {
-      createMenuWindow();
-    }
-    if (!menuWindow) return;
-
-    lastMenuOpenAt = Date.now();
-    const bounds = menuWindow.getBounds();
+  const revealMenuAtMeasuredBounds = (screenX: number, screenY: number, height: number) => {
+    if (!menuWindow || menuWindow.isDestroyed()) return;
     const menuWidth = 282;
-    const menuHeight = Math.max(460, bounds.height || 556);
+    const menuHeight = Math.max(320, Math.min(680, Math.ceil(height) + 4));
     const display = screen.getDisplayNearestPoint({
-      x: Math.round(payload.screenX),
-      y: Math.round(payload.screenY),
+      x: Math.round(screenX),
+      y: Math.round(screenY),
     });
     const wa = display.workArea;
 
-    let x = Math.round(payload.screenX + 6);
-    let y = Math.round(payload.screenY + 6);
+    let x = Math.round(screenX + 6);
+    let y = Math.round(screenY + 6);
     if (x + menuWidth > wa.x + wa.width) {
-      x = Math.round(payload.screenX - menuWidth - 6);
+      x = Math.round(screenX - menuWidth - 6);
     }
     if (y + menuHeight > wa.y + wa.height) {
       y = Math.round(wa.y + wa.height - menuHeight - 8);
@@ -881,29 +894,78 @@ function registerIpcHandlers(): void {
     x = Math.max(wa.x + 6, x);
     y = Math.max(wa.y + 6, y);
 
-    menuWindow.webContents.send('menu:opened', {
-      config: currentConfig,
-      hoveredTileId: payload.hoveredTileId ?? null,
-    });
+    lastMenuOpenAt = Date.now();
+    menuBlurIgnoreUntil = Date.now() + 450;
     menuWindow.setBounds({ x, y, width: menuWidth, height: menuHeight });
     if (!menuWindow.isVisible()) {
       menuWindow.show();
     }
+    menuWindow.moveTop();
     menuWindow.focus();
+  };
+
+  ipcMain.on('globe:open-context-menu', (_e, payload: ContextMenuPayload) => {
+    if (Date.now() - lastMenuOpenAt < 280) return;
+    if (!menuWindow || menuWindow.isDestroyed()) {
+      createMenuWindow();
+    }
+    if (!menuWindow) return;
+
+    if (pendingMenuReveal?.fallbackTimer) {
+      clearTimeout(pendingMenuReveal.fallbackTimer);
+    }
+    if (menuWindow.isVisible()) {
+      menuWindow.hide();
+    }
+
+    const requestId = ++menuRequestSeq;
+    const fallbackTimer = setTimeout(() => {
+      if (pendingMenuReveal && pendingMenuReveal.requestId === requestId && menuWindow && !menuWindow.isDestroyed()) {
+        const currentH = menuWindow.getBounds().height || 556;
+        pendingMenuReveal = null;
+        revealMenuAtMeasuredBounds(payload.screenX, payload.screenY, currentH);
+      }
+    }, 160);
+
+    pendingMenuReveal = {
+      requestId,
+      screenX: payload.screenX,
+      screenY: payload.screenY,
+      fallbackTimer,
+    };
+
+    const dispatchOpen = () => {
+      if (!menuWindow || menuWindow.isDestroyed()) return;
+      menuWindow.webContents.send('menu:opened', {
+        config: currentConfig,
+        hoveredTileId: payload.hoveredTileId ?? null,
+        requestId,
+      });
+    };
+
+    if (menuWindow.webContents.isLoadingMainFrame()) {
+      menuWindow.webContents.once('did-finish-load', dispatchOpen);
+    } else {
+      dispatchOpen();
+    }
+  });
+
+  ipcMain.on('menu:ready', (_e, data: { requestId: number; height: number }) => {
+    if (!pendingMenuReveal || pendingMenuReveal.requestId !== data.requestId) return;
+    if (pendingMenuReveal.fallbackTimer) {
+      clearTimeout(pendingMenuReveal.fallbackTimer);
+    }
+    const { screenX, screenY } = pendingMenuReveal;
+    pendingMenuReveal = null;
+    revealMenuAtMeasuredBounds(screenX, screenY, data.height);
   });
 
   ipcMain.on('menu:resize', (_e, height: number) => {
-    if (!menuWindow || menuWindow.isDestroyed()) return;
+    if (!menuWindow || menuWindow.isDestroyed() || menuWindow.isVisible()) return;
     const bounds = menuWindow.getBounds();
-    const clampedH = Math.max(320, Math.min(680, Math.ceil(height)));
+    const clampedH = Math.max(320, Math.min(680, Math.ceil(height) + 4));
     if (Math.abs(bounds.height - clampedH) > 2) {
-      const display = screen.getDisplayNearestPoint({ x: bounds.x, y: bounds.y });
-      const wa = display.workArea;
-      const adjustedY =
-        bounds.y + clampedH > wa.y + wa.height
-          ? Math.max(wa.y + 6, wa.y + wa.height - clampedH - 8)
-          : bounds.y;
-      menuWindow.setBounds({ x: bounds.x, y: adjustedY, width: bounds.width, height: clampedH });
+      menuWindow.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: clampedH });
     }
   });
 

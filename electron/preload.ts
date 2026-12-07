@@ -17,7 +17,9 @@ export interface GlobeAPI {
   onReplaySlideOut: (cb: () => void) => () => void;
   onResetRotation: (cb: () => void) => () => void;
   onToggleSearch: (cb: () => void) => () => void;
-  onMenuOpened: (cb: (payload: { config: GlobeConfig; hoveredTileId?: string | null }) => void) => () => void;
+  onMenuOpened: (
+    cb: (payload: { config: GlobeConfig; hoveredTileId?: string | null; requestId?: number }) => void
+  ) => () => void;
   onStudioEditTile: (cb: (tileId: string | null) => void) => () => void;
   onUpdateStatus: (cb: (status: OtaUpdateStatus) => void) => () => void;
 
@@ -35,6 +37,7 @@ export interface GlobeAPI {
   openContextMenu: (payload: ContextMenuPayload) => void;
   closeContextMenu: () => void;
   resizeContextMenu: (height: number) => void;
+  notifyMenuReady: (requestId: number, height: number) => void;
 
   openStudio: (tileId?: string | null) => void;
   closeStudio: () => void;
@@ -91,7 +94,7 @@ const api: GlobeAPI = {
   onMenuOpened: (cb) => {
     const handler = (
       _e: Electron.IpcRendererEvent,
-      payload: { config: GlobeConfig; hoveredTileId?: string | null }
+      payload: { config: GlobeConfig; hoveredTileId?: string | null; requestId?: number }
     ) => cb(payload);
     ipcRenderer.on('menu:opened', handler);
     return () => ipcRenderer.removeListener('menu:opened', handler);
@@ -121,6 +124,7 @@ const api: GlobeAPI = {
   openContextMenu: (payload) => ipcRenderer.send('globe:open-context-menu', payload),
   closeContextMenu: () => ipcRenderer.send('menu:close'),
   resizeContextMenu: (height) => ipcRenderer.send('menu:resize', height),
+  notifyMenuReady: (requestId, height) => ipcRenderer.send('menu:ready', { requestId, height }),
 
   openStudio: (tileId = null) => ipcRenderer.send('studio:open', tileId),
   closeStudio: () => ipcRenderer.send('studio:close'),

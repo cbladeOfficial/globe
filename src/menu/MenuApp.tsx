@@ -60,6 +60,7 @@ export const MenuApp: React.FC = () => {
   const [hoveredTileId, setHoveredTileId] = useState<string | null>(null);
   const [openKey, setOpenKey] = useState<number>(1);
   const shellRef = useRef<HTMLDivElement | null>(null);
+  const pendingRequestRef = useRef<number | null>(null);
 
   useEffect(() => {
     const api = window.globeAPI;
@@ -68,6 +69,7 @@ export const MenuApp: React.FC = () => {
     api.getConfig().then(setConfig);
     const offCfg = api.onConfigUpdated(setConfig);
     const offOpen = api.onMenuOpened((payload) => {
+      pendingRequestRef.current = payload.requestId ?? null;
       setConfig(payload.config);
       setHoveredTileId(payload.hoveredTileId ?? null);
       setOpenKey((k) => k + 1);
@@ -94,14 +96,14 @@ export const MenuApp: React.FC = () => {
   useLayoutEffect(() => {
     const el = shellRef.current;
     if (!el) return;
-    const measure = () => {
-      const h = el.getBoundingClientRect().height;
-      if (h > 0) window.globeAPI?.resizeContextMenu(h);
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    const h = el.getBoundingClientRect().height;
+    if (h <= 0) return;
+
+    const reqId = pendingRequestRef.current;
+    if (reqId !== null) {
+      pendingRequestRef.current = null;
+      window.globeAPI?.notifyMenuReady(reqId, h);
+    }
   }, [openKey, hoveredTileId]);
 
   const hoveredTile = hoveredTileId
