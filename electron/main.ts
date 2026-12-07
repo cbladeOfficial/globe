@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getAutoStartEnabled, setAutoStartEnabled } from './autostart';
 import { loadConfig, saveConfig } from './configStore';
+import { attachWindowToDesktop, detachWindowFromDesktop } from './desktopAttach';
 import { extractFileInfo, launchTile } from './launcher';
 import {
   checkForUpdatesNow,
@@ -46,6 +47,7 @@ let dragStartCursor: { x: number; y: number } | null = null;
 let dragStartBounds: Electron.Rectangle | null = null;
 let isSearchOpen = false;
 let lastMenuOpenAt = 0;
+let launchSurfaceTimer: NodeJS.Timeout | null = null;
 
 const registeredShortcuts: Record<ShortcutRole, string | null> = {
   search: null,
@@ -113,15 +115,65 @@ function clampPositionToWorkArea(
   return { x: Math.round(clampedX), y: Math.round(clampedY) };
 }
 
+function applyGlobeWindowLayer(floatAboveWindows: boolean): void {
+  if (!globeWindow || globeWindow.isDestroyed()) return;
+  if (floatAboveWindows) {
+    detachWindowFromDesktop(globeWindow);
+    globeWindow.setAlwaysOnTop(true);
+    if (process.platform === 'darwin') {
+      globeWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    }
+  } else {
+    globeWindow.setAlwaysOnTop(false);
+    if (process.platform === 'darwin') {
+      globeWindow.setVisibleOnAllWorkspaces(false);
+    }
+    attachWindowToDesktop(globeWindow);
+  }
+}
+
+function surfaceGlobeTemporarily(durationMs = 2400): void {
+  if (!globeWindow || globeWindow.isDestroyed()) return;
+  if (launchSurfaceTimer) {
+    clearTimeout(launchSurfaceTimer);
+    launchSurfaceTimer = null;
+  }
+  if (globeWindow.isMinimized()) {
+    globeWindow.restore();
+  }
+  detachWindowFromDesktop(globeWindow);
+  globeWindow.setAlwaysOnTop(true);
+  globeWindow.show();
+  globeWindow.moveTop();
+  if (!currentConfig.alwaysOnTop) {
+    launchSurfaceTimer = setTimeout(() => {
+      launchSurfaceTimer = null;
+      if (!isSearchOpen) {
+        applyGlobeWindowLayer(Boolean(currentConfig.alwaysOnTop));
+      }
+    }, durationMs);
+  }
+}
+
 function triggerSearchOverlay(): void {
   if (!globeWindow || globeWindow.isDestroyed()) {
     createGlobeWindow();
   }
   if (!globeWindow) return;
 
+  if (launchSurfaceTimer) {
+    clearTimeout(launchSurfaceTimer);
+    launchSurfaceTimer = null;
+  }
+  if (globeWindow.isMinimized()) {
+    globeWindow.restore();
+  }
+  detachWindowFromDesktop(globeWindow);
+  globeWindow.setAlwaysOnTop(true);
   if (!globeWindow.isVisible()) {
     globeWindow.show();
   }
+  globeWindow.moveTop();
   isSearchOpen = true;
   if (process.platform === 'win32' || process.platform === 'darwin') {
     globeWindow.setIgnoreMouseEvents(false);
@@ -132,9 +184,7 @@ function triggerSearchOverlay(): void {
 
 function triggerResetRotation(): void {
   if (!globeWindow || globeWindow.isDestroyed()) return;
-  if (!globeWindow.isVisible()) {
-    globeWindow.show();
-  }
+  surfaceGlobeTemporarily(1800);
   globeWindow.webContents.send('globe:reset-rotation');
 }
 
@@ -240,8 +290,7 @@ function createGlobeWindow(): void {
   const revealGlobeWindow = () => {
     if (revealed || !globeWindow || globeWindow.isDestroyed()) return;
     revealed = true;
-    globeWindow.show();
-    globeWindow.moveTop();
+    surfaceGlobeTemporarily(2400);
     if (process.platform === 'win32' || process.platform === 'darwin') {
       globeWindow.setIgnoreMouseEvents(true, { forward: true });
     }
@@ -271,16 +320,26 @@ function createGlobeWindow(): void {
       if (!menuWindow || menuWindow.isDestroyed()) {
         createMenuWindow();
       }
-    }, 400);
+    }, 350);
   };
 
   globeWindow.once('ready-to-show', revealGlobeWindow);
   globeWindow.webContents.once('did-finish-load', () => {
-    setTimeout(revealGlobeWindow, 120);
+    setTimeout(revealGlobeWindow, 40);
   });
-  setTimeout(revealGlobeWindow, 900);
+  setTimeout(revealGlobeWindow, 500);
+
+  globeWindow.on('minimize', () => {
+    if (!isQuitting && globeWindow && !globeWindow.isDestroyed()) {
+      globeWindow.restore();
+    }
+  });
 
   globeWindow.on('closed', () => {
+    if (launchSurfaceTimer) {
+      clearTimeout(launchSurfaceTimer);
+      launchSurfaceTimer = null;
+    }
     globeWindow = null;
   });
 }
@@ -405,8 +464,7 @@ function showGlobeAndSlideOut(): void {
     createGlobeWindow();
     return;
   }
-  globeWindow.show();
-  globeWindow.moveTop();
+  surfaceGlobeTemporarily(2400);
   globeWindow.webContents.send('globe:replay-slide-out');
 }
 
@@ -514,9 +572,11 @@ function updateTrayMenu(): void {
       checked: currentConfig.alwaysOnTop,
       click: (item) => {
         currentConfig = saveConfig({ ...currentConfig, alwaysOnTop: item.checked });
-        if (globeWindow && !globeWindow.isDestroyed()) {
-          globeWindow.setAlwaysOnTop(item.checked);
+        if (launchSurfaceTimer) {
+          clearTimeout(launchSurfaceTimer);
+          launchSurfaceTimer = null;
         }
+        applyGlobeWindowLayer(item.checked);
         broadcastConfig(currentConfig);
       },
     },
@@ -595,7 +655,11 @@ function registerIpcHandlers(): void {
         });
       }
       if (prevAlwaysOnTop !== currentConfig.alwaysOnTop) {
-        globeWindow.setAlwaysOnTop(currentConfig.alwaysOnTop);
+        if (launchSurfaceTimer) {
+          clearTimeout(launchSurfaceTimer);
+          launchSurfaceTimer = null;
+        }
+        applyGlobeWindowLayer(Boolean(currentConfig.alwaysOnTop));
       }
     }
 
@@ -680,6 +744,9 @@ function registerIpcHandlers(): void {
 
   ipcMain.on('globe:search-closed', () => {
     isSearchOpen = false;
+    if (!launchSurfaceTimer) {
+      applyGlobeWindowLayer(Boolean(currentConfig.alwaysOnTop));
+    }
   });
 
   ipcMain.on('globe:reset-rotation-req', () => {
