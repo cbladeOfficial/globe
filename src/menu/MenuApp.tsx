@@ -74,6 +74,13 @@ export const MenuApp: React.FC = () => {
       setHoveredTileId(payload.hoveredTileId ?? null);
       setOpenKey((k) => k + 1);
     });
+    const offPrepare = api.onMenuPreparePaint((requestId) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          api.notifyMenuPainted(requestId);
+        });
+      });
+    });
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Tab') {
@@ -89,6 +96,7 @@ export const MenuApp: React.FC = () => {
     return () => {
       offCfg();
       offOpen();
+      offPrepare();
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);

@@ -20,6 +20,7 @@ export interface GlobeAPI {
   onMenuOpened: (
     cb: (payload: { config: GlobeConfig; hoveredTileId?: string | null; requestId?: number }) => void
   ) => () => void;
+  onMenuPreparePaint: (cb: (requestId: number) => void) => () => void;
   onStudioEditTile: (cb: (tileId: string | null) => void) => () => void;
   onUpdateStatus: (cb: (status: OtaUpdateStatus) => void) => () => void;
 
@@ -38,6 +39,7 @@ export interface GlobeAPI {
   closeContextMenu: () => void;
   resizeContextMenu: (height: number) => void;
   notifyMenuReady: (requestId: number, width: number, height: number) => void;
+  notifyMenuPainted: (requestId: number) => void;
 
   openStudio: (tileId?: string | null) => void;
   closeStudio: () => void;
@@ -99,6 +101,11 @@ const api: GlobeAPI = {
     ipcRenderer.on('menu:opened', handler);
     return () => ipcRenderer.removeListener('menu:opened', handler);
   },
+  onMenuPreparePaint: (cb) => {
+    const handler = (_e: Electron.IpcRendererEvent, requestId: number) => cb(requestId);
+    ipcRenderer.on('menu:prepare-paint', handler);
+    return () => ipcRenderer.removeListener('menu:prepare-paint', handler);
+  },
   onStudioEditTile: (cb) => {
     const handler = (_e: Electron.IpcRendererEvent, tileId: string | null) => cb(tileId);
     ipcRenderer.on('studio:edit-tile', handler);
@@ -126,6 +133,7 @@ const api: GlobeAPI = {
   resizeContextMenu: (height) => ipcRenderer.send('menu:resize', height),
   notifyMenuReady: (requestId, width, height) =>
     ipcRenderer.send('menu:ready', { requestId, width, height }),
+  notifyMenuPainted: (requestId) => ipcRenderer.send('menu:painted', requestId),
 
   openStudio: (tileId = null) => ipcRenderer.send('studio:open', tileId),
   closeStudio: () => ipcRenderer.send('studio:close'),

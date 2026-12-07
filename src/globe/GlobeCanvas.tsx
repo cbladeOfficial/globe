@@ -394,6 +394,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     let downClient = { x: 0, y: 0 };
     let pressedTile: TileItem | null = null;
     let hoveredTileId: string | null = null;
+    let lastContextOpenAt = 0;
 
     const getRayHit = (clientX: number, clientY: number): THREE.Mesh | null => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -534,9 +535,24 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           isWindowDragging = false;
           window.globeAPI?.endWindowDrag();
         } else if (rightMovedDist < 5) {
-          callbacksRef.current.onOpenContextMenu(e.screenX, e.screenY, hoveredTileId);
+          const now = performance.now();
+          if (now - lastContextOpenAt > 360) {
+            lastContextOpenAt = now;
+            callbacksRef.current.onOpenContextMenu(e.screenX, e.screenY, hoveredTileId);
+          }
         }
       }
+    };
+
+    const resetPointerState = () => {
+      isLeftDown = false;
+      isRightDown = false;
+      isAltRightRotating = false;
+      if (isWindowDragging) {
+        isWindowDragging = false;
+        window.globeAPI?.endWindowDrag();
+      }
+      pressedTile = null;
     };
 
     const onContextMenu = (e: MouseEvent) => {
@@ -582,6 +598,8 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', resetPointerState);
+    window.addEventListener('blur', resetPointerState);
     dom.addEventListener('contextmenu', onContextMenu);
     dom.addEventListener('pointerleave', onPointerLeave);
 
@@ -684,6 +702,8 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', resetPointerState);
+      window.removeEventListener('blur', resetPointerState);
       dom.removeEventListener('contextmenu', onContextMenu);
       dom.removeEventListener('pointerleave', onPointerLeave);
 

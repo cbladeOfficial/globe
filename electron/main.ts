@@ -48,11 +48,17 @@ let dragStartBounds: Electron.Rectangle | null = null;
 let isSearchOpen = false;
 let lastMenuOpenAt = 0;
 let menuBlurIgnoreUntil = 0;
+let isRevealingMenu = false;
+let pendingLayerDrop = false;
 let menuRequestSeq = 0;
 let pendingMenuReveal: {
   requestId: number;
   screenX: number;
   screenY: number;
+  fallbackTimer?: NodeJS.Timeout;
+} | null = null;
+let pendingMenuPaint: {
+  requestId: number;
   fallbackTimer?: NodeJS.Timeout;
 } | null = null;
 let launchSurfaceTimer: NodeJS.Timeout | null = null;
@@ -177,7 +183,11 @@ function surfaceGlobeTemporarily(durationMs = 2400): void {
     launchSurfaceTimer = setTimeout(() => {
       launchSurfaceTimer = null;
       if (!isSearchOpen) {
-        applyGlobeWindowLayer(Boolean(currentConfig.alwaysOnTop));
+        if (menuWindow && !menuWindow.isDestroyed() && (menuWindow.isVisible() || isRevealingMenu)) {
+          pendingLayerDrop = true;
+        } else {
+          applyGlobeWindowLayer(Boolean(currentConfig.alwaysOnTop));
+        }
       }
     }, durationMs);
   }
@@ -207,7 +217,11 @@ function attachAuxCloseGuard(auxWin: BrowserWindow): void {
     launchSurfaceTimer = setTimeout(() => {
       launchSurfaceTimer = null;
       if (!currentConfig.alwaysOnTop && !isSearchOpen) {
-        applyGlobeWindowLayer(false);
+        if (menuWindow && !menuWindow.isDestroyed() && (menuWindow.isVisible() || isRevealingMenu)) {
+          pendingLayerDrop = true;
+        } else {
+          applyGlobeWindowLayer(false);
+        }
       }
     }, 180);
   });
@@ -427,8 +441,9 @@ function createMenuWindow(): void {
   loadPage(menuWindow, 'menu.html');
 
   menuWindow.on('blur', () => {
-    if (Date.now() < menuBlurIgnoreUntil) return;
+    if (isRevealingMenu || Date.now() < menuBlurIgnoreUntil) return;
     if (menuWindow && menuWindow.isVisible()) {
+      menuWindow.setOpacity(0);
       menuWindow.hide();
     }
   });
@@ -437,14 +452,28 @@ function createMenuWindow(): void {
     if (pendingMenuReveal?.fallbackTimer) {
       clearTimeout(pendingMenuReveal.fallbackTimer);
     }
+    if (pendingMenuPaint?.fallbackTimer) {
+      clearTimeout(pendingMenuPaint.fallbackTimer);
+    }
     pendingMenuReveal = null;
+    pendingMenuPaint = null;
+    isRevealingMenu = false;
+    if (pendingLayerDrop && !currentConfig.alwaysOnTop && !isSearchOpen) {
+      pendingLayerDrop = false;
+      applyGlobeWindowLayer(false);
+    }
   });
 
   menuWindow.on('closed', () => {
     if (pendingMenuReveal?.fallbackTimer) {
       clearTimeout(pendingMenuReveal.fallbackTimer);
     }
+    if (pendingMenuPaint?.fallbackTimer) {
+      clearTimeout(pendingMenuPaint.fallbackTimer);
+    }
     pendingMenuReveal = null;
+    pendingMenuPaint = null;
+    isRevealingMenu = false;
     menuWindow = null;
   });
 }
@@ -895,11 +924,28 @@ function registerIpcHandlers(): void {
     currentConfig = saveConfig({ ...currentConfig, windowPosition: pos });
   });
 
+  const finishMenuReveal = (requestId: number) => {
+    if (!pendingMenuPaint || pendingMenuPaint.requestId !== requestId) return;
+    if (pendingMenuPaint.fallbackTimer) {
+      clearTimeout(pendingMenuPaint.fallbackTimer);
+    }
+    pendingMenuPaint = null;
+    isRevealingMenu = false;
+    if (!menuWindow || menuWindow.isDestroyed()) return;
+
+    lastMenuOpenAt = Date.now();
+    menuBlurIgnoreUntil = Date.now() + 520;
+    menuWindow.setOpacity(1);
+    menuWindow.moveTop();
+    menuWindow.focus();
+  };
+
   const revealMenuAtMeasuredBounds = (
     screenX: number,
     screenY: number,
     width: number,
-    height: number
+    height: number,
+    requestId: number
   ) => {
     if (!menuWindow || menuWindow.isDestroyed()) return;
     const display = screen.getDisplayNearestPoint({
@@ -923,18 +969,26 @@ function registerIpcHandlers(): void {
     x = Math.max(wa.x + 6, x);
     y = Math.max(wa.y + 6, y);
 
-    lastMenuOpenAt = Date.now();
-    menuBlurIgnoreUntil = Date.now() + 450;
+    if (pendingMenuPaint?.fallbackTimer) {
+      clearTimeout(pendingMenuPaint.fallbackTimer);
+    }
+    isRevealingMenu = true;
+    menuBlurIgnoreUntil = Date.now() + 750;
+    menuWindow.setOpacity(0);
     menuWindow.setBounds({ x, y, width: menuWidth, height: menuHeight });
     if (!menuWindow.isVisible()) {
-      menuWindow.show();
+      menuWindow.showInactive();
     }
-    menuWindow.moveTop();
-    menuWindow.focus();
+
+    const fallbackTimer = setTimeout(() => {
+      finishMenuReveal(requestId);
+    }, 140);
+    pendingMenuPaint = { requestId, fallbackTimer };
+    menuWindow.webContents.send('menu:prepare-paint', requestId);
   };
 
   ipcMain.on('globe:open-context-menu', (_e, payload: ContextMenuPayload) => {
-    if (Date.now() - lastMenuOpenAt < 280) return;
+    if (isRevealingMenu || Date.now() - lastMenuOpenAt < 380) return;
     if (!menuWindow || menuWindow.isDestroyed()) {
       createMenuWindow();
     }
@@ -943,9 +997,18 @@ function registerIpcHandlers(): void {
     if (pendingMenuReveal?.fallbackTimer) {
       clearTimeout(pendingMenuReveal.fallbackTimer);
     }
-    if (menuWindow.isVisible()) {
-      menuWindow.hide();
+    if (pendingMenuPaint?.fallbackTimer) {
+      clearTimeout(pendingMenuPaint.fallbackTimer);
     }
+    pendingMenuPaint = null;
+
+    if (menuWindow.isVisible()) {
+      menuWindow.setOpacity(0);
+      menuWindow.hide();
+    } else {
+      menuWindow.setOpacity(0);
+    }
+
     const display = screen.getDisplayNearestPoint({
       x: Math.round(payload.screenX),
       y: Math.round(payload.screenY),
@@ -966,9 +1029,9 @@ function registerIpcHandlers(): void {
       if (pendingMenuReveal && pendingMenuReveal.requestId === requestId && menuWindow && !menuWindow.isDestroyed()) {
         const b = menuWindow.getBounds();
         pendingMenuReveal = null;
-        revealMenuAtMeasuredBounds(payload.screenX, payload.screenY, 380, b.height || 580);
+        revealMenuAtMeasuredBounds(payload.screenX, payload.screenY, 380, b.height || 580, requestId);
       }
-    }, 160);
+    }, 360);
 
     pendingMenuReveal = {
       requestId,
@@ -1000,7 +1063,11 @@ function registerIpcHandlers(): void {
     }
     const { screenX, screenY } = pendingMenuReveal;
     pendingMenuReveal = null;
-    revealMenuAtMeasuredBounds(screenX, screenY, data.width, data.height);
+    revealMenuAtMeasuredBounds(screenX, screenY, data.width, data.height, data.requestId);
+  });
+
+  ipcMain.on('menu:painted', (_e, requestId: number) => {
+    finishMenuReveal(requestId);
   });
 
   ipcMain.on('menu:resize', (_e, height: number) => {
@@ -1014,6 +1081,7 @@ function registerIpcHandlers(): void {
 
   ipcMain.on('menu:close', () => {
     if (menuWindow && !menuWindow.isDestroyed() && menuWindow.isVisible()) {
+      menuWindow.setOpacity(0);
       menuWindow.hide();
     }
   });
