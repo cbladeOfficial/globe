@@ -32,7 +32,7 @@
 .help-brand-title {
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .help-version-pill {
@@ -63,7 +63,7 @@
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 120ms var(--ease-smooth), border-color 120ms var(--ease-smooth);
 }
@@ -118,7 +118,7 @@
 .help-hero-card h1 {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.02em;
   margin-bottom: 6px;
 }
@@ -156,7 +156,7 @@
 .help-card-head h2 {
   font-family: var(--font-display);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
 }
 

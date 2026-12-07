@@ -195,7 +195,7 @@ function drawMonogram(
 
   withAspectCorrection(ctx, size, surfaceAspect, () => {
     ctx.fillStyle = fgColor;
-    ctx.font = `700 ${fontSize}px "SF Pro Display", -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
+    ctx.font = `600 ${fontSize}px "SF Pro Display", -apple-system, BlinkMacSystemFont, Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';

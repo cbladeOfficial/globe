@@ -39,7 +39,7 @@
   gap: 7px;
   font-family: var(--font-display);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   color: var(--text-secondary);
 }
@@ -69,7 +69,7 @@
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 12.5px;
-  font-weight: 500;
+  font-weight: 400;
   text-align: left;
   cursor: pointer;
   transition: background-color 110ms var(--ease-smooth), color 110ms var(--ease-smooth);
@@ -126,7 +126,7 @@
   align-items: center;
   gap: 5px;
   font-size: 10.5px;
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: 0.03em;
   color: var(--text-muted);
   padding-left: 2px;
@@ -146,7 +146,7 @@
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   cursor: pointer;
   transition:
     background-color 120ms var(--ease-smooth),
