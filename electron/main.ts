@@ -438,6 +438,7 @@ function createMenuWindow(): void {
     },
   });
 
+  menuWindow.setAlwaysOnTop(true, 'screen-saver', 1);
   loadPage(menuWindow, 'menu.html');
 
   menuWindow.on('blur', () => {
@@ -935,9 +936,16 @@ function registerIpcHandlers(): void {
 
     lastMenuOpenAt = Date.now();
     menuBlurIgnoreUntil = Date.now() + 520;
+    menuWindow.setAlwaysOnTop(true, 'screen-saver', 1);
     menuWindow.setOpacity(1);
     menuWindow.moveTop();
     menuWindow.focus();
+    setImmediate(() => {
+      if (menuWindow && !menuWindow.isDestroyed() && menuWindow.isVisible()) {
+        menuWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+        menuWindow.moveTop();
+      }
+    });
   };
 
   const revealMenuAtMeasuredBounds = (
@@ -979,6 +987,8 @@ function registerIpcHandlers(): void {
     if (!menuWindow.isVisible()) {
       menuWindow.showInactive();
     }
+    menuWindow.setAlwaysOnTop(true, 'screen-saver', 1);
+    menuWindow.moveTop();
 
     const fallbackTimer = setTimeout(() => {
       finishMenuReveal(requestId);
