@@ -399,7 +399,7 @@ function createGlobeWindow(): void {
 
   globeWindow.once('ready-to-show', revealGlobeWindow);
   globeWindow.webContents.once('dom-ready', revealGlobeWindow);
-  setTimeout(revealGlobeWindow, 350);
+  setTimeout(revealGlobeWindow, 250);
 
   globeWindow.on('minimize', () => {
     if (!isQuitting && globeWindow && !globeWindow.isDestroyed()) {

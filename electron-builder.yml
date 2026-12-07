@@ -13,6 +13,8 @@ asar: true
 asarUnpack:
   - "**/node_modules/koffi/build/**"
 compression: store
+electronLanguages:
+  - en-US
 publish:
   provider: github
   owner: cbladeOfficial
