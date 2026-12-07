@@ -155,6 +155,36 @@ function surfaceGlobeTemporarily(durationMs = 2400): void {
   }
 }
 
+/**
+ * Prevents Windows from burying an already-visible Globe behind background apps
+ * when Studio or Help closes and Windows shifts focus to another window.
+ */
+function attachAuxCloseGuard(auxWin: BrowserWindow): void {
+  let holdingTop = false;
+  auxWin.on('close', () => {
+    if (isQuitting || !globeWindow || globeWindow.isDestroyed() || !globeWindow.isVisible()) return;
+    if (currentConfig.alwaysOnTop || isSearchOpen) return;
+    holdingTop = true;
+    if (launchSurfaceTimer) {
+      clearTimeout(launchSurfaceTimer);
+      launchSurfaceTimer = null;
+    }
+    detachWindowFromDesktop(globeWindow);
+    globeWindow.setAlwaysOnTop(true);
+  });
+
+  auxWin.on('closed', () => {
+    if (!holdingTop || isQuitting || !globeWindow || globeWindow.isDestroyed()) return;
+    holdingTop = false;
+    launchSurfaceTimer = setTimeout(() => {
+      launchSurfaceTimer = null;
+      if (!currentConfig.alwaysOnTop && !isSearchOpen) {
+        applyGlobeWindowLayer(false);
+      }
+    }, 180);
+  });
+}
+
 function triggerSearchOverlay(): void {
   if (!globeWindow || globeWindow.isDestroyed()) {
     createGlobeWindow();
@@ -416,6 +446,8 @@ function openStudioWindow(editTileId: string | null = null): void {
     }
   });
 
+  attachAuxCloseGuard(studioWindow);
+
   studioWindow.on('closed', () => {
     studioWindow = null;
   });
@@ -453,6 +485,8 @@ function openHelpWindow(): void {
     if (!helpWindow) return;
     helpWindow.show();
   });
+
+  attachAuxCloseGuard(helpWindow);
 
   helpWindow.on('closed', () => {
     helpWindow = null;
