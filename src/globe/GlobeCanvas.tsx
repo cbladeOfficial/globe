@@ -373,6 +373,14 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     rebuildTiles(configRef.current);
     globeGroup.quaternion.copy(INITIAL_QUAT);
 
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (sceneStateRef.current === state && configRef.current.tiles.some((t) => t.iconMode === 'text')) {
+          rebuildTiles(configRef.current);
+        }
+      });
+    }
+
     const raycaster = new THREE.Raycaster();
     const pointerNDC = new THREE.Vector2();
 

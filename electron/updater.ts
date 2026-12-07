@@ -1,12 +1,22 @@
 import { app } from 'electron';
-import { autoUpdater } from 'electron-updater';
+import type { AppUpdater } from 'electron-updater';
 import type { OtaUpdateStatus } from '../src/shared/types';
 
 type StatusListener = (status: OtaUpdateStatus) => void;
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 
+let cachedUpdater: AppUpdater | null = null;
 let listenersInitialized = false;
+
+function getAutoUpdater(): AppUpdater {
+  if (!cachedUpdater) {
+    // Lazy-load electron-updater so startup does not parse updater dependencies
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    cachedUpdater = (require('electron-updater') as { autoUpdater: AppUpdater }).autoUpdater;
+  }
+  return cachedUpdater;
+}
 let periodicTimer: NodeJS.Timeout | null = null;
 let startupTimer: NodeJS.Timeout | null = null;
 let onStatusChange: StatusListener | null = null;
@@ -39,9 +49,8 @@ function isUpdaterSupportedInRuntime(): { ok: boolean; reason?: string } {
   return { ok: true };
 }
 
-export function initAutoUpdater(enabled: boolean, listener: StatusListener): void {
-  onStatusChange = listener;
-
+function ensureUpdaterListeners(): AppUpdater {
+  const autoUpdater = getAutoUpdater();
   if (!listenersInitialized) {
     listenersInitialized = true;
     autoUpdater.autoDownload = true;
@@ -93,7 +102,11 @@ export function initAutoUpdater(enabled: boolean, listener: StatusListener): voi
       });
     });
   }
+  return autoUpdater;
+}
 
+export function initAutoUpdater(enabled: boolean, listener: StatusListener): void {
+  onStatusChange = listener;
   setAutoUpdateEnabled(enabled, true);
 }
 
@@ -149,6 +162,7 @@ export async function checkForUpdatesNow(): Promise<OtaUpdateStatus> {
 
   try {
     emitStatus({ state: 'checking', progress: undefined, message: 'Checking for updates...' });
+    const autoUpdater = ensureUpdaterListeners();
     await autoUpdater.checkForUpdates();
     return currentStatus;
   } catch (err) {
@@ -160,7 +174,7 @@ export async function checkForUpdatesNow(): Promise<OtaUpdateStatus> {
 }
 
 export function quitAndInstallUpdate(): void {
-  autoUpdater.quitAndInstall(false, true);
+  ensureUpdaterListeners().quitAndInstall(false, true);
 }
 
 export function getOtaUpdateStatus(): OtaUpdateStatus {

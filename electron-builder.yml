@@ -12,7 +12,7 @@ files:
 asar: true
 asarUnpack:
   - "**/node_modules/koffi/build/**"
-compression: normal
+compression: store
 publish:
   provider: github
   owner: cbladeOfficial

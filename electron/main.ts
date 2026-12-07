@@ -301,12 +301,6 @@ function createGlobeWindow(): void {
     setTimeout(() => {
       if (!tray) createTray();
       registerAllShortcuts();
-      initAutoUpdater(currentConfig.autoUpdate !== false, (status: OtaUpdateStatus) => {
-        if (studioWindow && !studioWindow.isDestroyed()) {
-          studioWindow.webContents.send('globe:update-status', status);
-        }
-        updateTrayMenu();
-      });
       try {
         const osAuto = getAutoStartEnabled();
         if (osAuto !== currentConfig.autoStart && app.isPackaged) {
@@ -320,14 +314,20 @@ function createGlobeWindow(): void {
       if (!menuWindow || menuWindow.isDestroyed()) {
         createMenuWindow();
       }
-    }, 350);
+    }, 1000);
+    setTimeout(() => {
+      initAutoUpdater(currentConfig.autoUpdate !== false, (status: OtaUpdateStatus) => {
+        if (studioWindow && !studioWindow.isDestroyed()) {
+          studioWindow.webContents.send('globe:update-status', status);
+        }
+        updateTrayMenu();
+      });
+    }, 2500);
   };
 
   globeWindow.once('ready-to-show', revealGlobeWindow);
-  globeWindow.webContents.once('did-finish-load', () => {
-    setTimeout(revealGlobeWindow, 40);
-  });
-  setTimeout(revealGlobeWindow, 500);
+  globeWindow.webContents.once('dom-ready', revealGlobeWindow);
+  setTimeout(revealGlobeWindow, 350);
 
   globeWindow.on('minimize', () => {
     if (!isQuitting && globeWindow && !globeWindow.isDestroyed()) {

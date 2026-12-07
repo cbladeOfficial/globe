@@ -29,6 +29,7 @@ const SWP_NOACTIVATE = 0x0010;
 const SWP_FRAMECHANGED = 0x0020;
 
 let cachedWin32: Win32Api | null | undefined;
+const attachedWindows = new WeakSet<BrowserWindow>();
 
 function getWin32(): Win32Api | null {
   if (process.platform !== 'win32') return null;
@@ -113,6 +114,7 @@ export function attachWindowToDesktop(win: BrowserWindow): boolean {
       0,
       SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
     );
+    attachedWindows.add(win);
     return true;
   } catch {
     return false;
@@ -120,6 +122,7 @@ export function attachWindowToDesktop(win: BrowserWindow): boolean {
 }
 
 export function detachWindowFromDesktop(win: BrowserWindow): void {
+  if (!attachedWindows.has(win)) return;
   const api = getWin32();
   if (!api) return;
   const hwnd = readWindowHandle(win);
@@ -136,6 +139,7 @@ export function detachWindowFromDesktop(win: BrowserWindow): void {
       0,
       SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED
     );
+    attachedWindows.delete(win);
   } catch {
     // Ignore cleanup errors on shutdown
   }
