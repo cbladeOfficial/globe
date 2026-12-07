@@ -1,5 +1,7 @@
 .mac-menu-shell {
-  width: 100%;
+  width: max-content;
+  min-width: 332px;
+  max-width: 100%;
   padding: 6px;
   border-radius: 13px;
   background: rgba(20, 22, 28, 0.96);
@@ -41,14 +43,15 @@
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
+  margin-left: 24px;
 }
 
 .mac-menu-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 8px;
+  gap: 9px;
+  padding: 5px 10px;
   border: none;
   border-radius: 7px;
   background: transparent;
@@ -91,6 +94,7 @@
   font-family: var(--font-mono);
   font-size: 9.5px;
   color: var(--text-muted);
+  margin-left: 24px;
   flex-shrink: 0;
 }
 

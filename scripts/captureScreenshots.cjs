@@ -104,8 +104,8 @@ app.whenReady().then(async () => {
 
   // 3. Capture macOS-style frosted context menu
   const menuWin = new BrowserWindow({
-    width: 320,
-    height: 600,
+    width: 440,
+    height: 640,
     show: true,
     frame: false,
     backgroundColor: '#0D1016',

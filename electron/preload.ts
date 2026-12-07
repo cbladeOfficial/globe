@@ -37,7 +37,7 @@ export interface GlobeAPI {
   openContextMenu: (payload: ContextMenuPayload) => void;
   closeContextMenu: () => void;
   resizeContextMenu: (height: number) => void;
-  notifyMenuReady: (requestId: number, height: number) => void;
+  notifyMenuReady: (requestId: number, width: number, height: number) => void;
 
   openStudio: (tileId?: string | null) => void;
   closeStudio: () => void;
@@ -124,7 +124,8 @@ const api: GlobeAPI = {
   openContextMenu: (payload) => ipcRenderer.send('globe:open-context-menu', payload),
   closeContextMenu: () => ipcRenderer.send('menu:close'),
   resizeContextMenu: (height) => ipcRenderer.send('menu:resize', height),
-  notifyMenuReady: (requestId, height) => ipcRenderer.send('menu:ready', { requestId, height }),
+  notifyMenuReady: (requestId, width, height) =>
+    ipcRenderer.send('menu:ready', { requestId, width, height }),
 
   openStudio: (tileId = null) => ipcRenderer.send('studio:open', tileId),
   closeStudio: () => ipcRenderer.send('studio:close'),

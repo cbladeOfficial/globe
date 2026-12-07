@@ -213,7 +213,8 @@ export const GlobeApp: React.FC = () => {
 
   const diameter = config.globeSize;
   const scaleRatio = Math.max(0.68, Math.min(1.45, diameter / 272));
-  const searchBarWidth = Math.max(248, Math.round(diameter * 1.18));
+  const stageWidth = Math.max(Math.round(diameter * 1.48), 400);
+  const searchBarWidth = Math.min(stageWidth - 20, Math.max(320, Math.round(diameter * 1.24)));
 
   const stageStyle = {
     '--globe-size': `${diameter}px`,

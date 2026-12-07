@@ -66,8 +66,28 @@ const registeredShortcuts: Record<ShortcutRole, string | null> = {
 
 function getStageDimensions(globeSize: number): { width: number; height: number } {
   return {
-    width: Math.max(Math.round(globeSize * 1.48), 360),
-    height: Math.max(Math.round(globeSize * 1.42), 300),
+    width: Math.max(Math.round(globeSize * 1.48), 400),
+    height: Math.max(Math.round(globeSize * 1.42), 320),
+  };
+}
+
+function getAdaptiveDialogSize(
+  preferredWidth: number,
+  preferredHeight: number,
+  minWidth: number,
+  minHeight: number
+): { width: number; height: number; minWidth: number; minHeight: number } {
+  const cursor = screen.getCursorScreenPoint();
+  const wa = screen.getDisplayNearestPoint(cursor).workArea;
+  const maxW = Math.max(480, wa.width - 48);
+  const maxH = Math.max(400, wa.height - 48);
+  const effMinW = Math.min(minWidth, maxW);
+  const effMinH = Math.min(minHeight, maxH);
+  return {
+    width: Math.max(effMinW, Math.min(preferredWidth, maxW)),
+    height: Math.max(effMinH, Math.min(preferredHeight, maxH)),
+    minWidth: effMinW,
+    minHeight: effMinH,
   };
 }
 
@@ -385,8 +405,8 @@ function createGlobeWindow(): void {
 function createMenuWindow(): void {
   if (menuWindow && !menuWindow.isDestroyed()) return;
   menuWindow = new BrowserWindow({
-    width: 282,
-    height: 556,
+    width: 560,
+    height: 640,
     transparent: true,
     frame: false,
     hasShadow: false,
@@ -439,12 +459,13 @@ function openStudioWindow(editTileId: string | null = null): void {
   }
 
   const iconPath = getAppIconPath();
+  const dims = getAdaptiveDialogSize(1040, 720, 780, 560);
 
   studioWindow = new BrowserWindow({
-    width: 940,
-    height: 676,
-    minWidth: 780,
-    minHeight: 560,
+    width: dims.width,
+    height: dims.height,
+    minWidth: dims.minWidth,
+    minHeight: dims.minHeight,
     frame: false,
     backgroundColor: '#0C0D10',
     show: false,
@@ -482,12 +503,13 @@ function openHelpWindow(): void {
   }
 
   const iconPath = getAppIconPath();
+  const dims = getAdaptiveDialogSize(900, 660, 660, 480);
 
   helpWindow = new BrowserWindow({
-    width: 820,
-    height: 620,
-    minWidth: 660,
-    minHeight: 480,
+    width: dims.width,
+    height: dims.height,
+    minWidth: dims.minWidth,
+    minHeight: dims.minHeight,
     frame: false,
     backgroundColor: '#0C0D10',
     show: false,
@@ -873,15 +895,22 @@ function registerIpcHandlers(): void {
     currentConfig = saveConfig({ ...currentConfig, windowPosition: pos });
   });
 
-  const revealMenuAtMeasuredBounds = (screenX: number, screenY: number, height: number) => {
+  const revealMenuAtMeasuredBounds = (
+    screenX: number,
+    screenY: number,
+    width: number,
+    height: number
+  ) => {
     if (!menuWindow || menuWindow.isDestroyed()) return;
-    const menuWidth = 282;
-    const menuHeight = Math.max(320, Math.min(680, Math.ceil(height) + 4));
     const display = screen.getDisplayNearestPoint({
       x: Math.round(screenX),
       y: Math.round(screenY),
     });
     const wa = display.workArea;
+    const maxW = Math.max(320, wa.width - 16);
+    const maxH = Math.max(320, wa.height - 16);
+    const menuWidth = Math.max(Math.min(332, maxW), Math.min(maxW, Math.ceil(width) + 2));
+    const menuHeight = Math.max(320, Math.min(maxH, Math.ceil(height) + 4));
 
     let x = Math.round(screenX + 6);
     let y = Math.round(screenY + 6);
@@ -917,13 +946,27 @@ function registerIpcHandlers(): void {
     if (menuWindow.isVisible()) {
       menuWindow.hide();
     }
+    const display = screen.getDisplayNearestPoint({
+      x: Math.round(payload.screenX),
+      y: Math.round(payload.screenY),
+    });
+    const measureW = Math.min(560, Math.max(340, display.workArea.width - 16));
+    const curBounds = menuWindow.getBounds();
+    if (curBounds.width < measureW) {
+      menuWindow.setBounds({
+        x: curBounds.x,
+        y: curBounds.y,
+        width: measureW,
+        height: curBounds.height,
+      });
+    }
 
     const requestId = ++menuRequestSeq;
     const fallbackTimer = setTimeout(() => {
       if (pendingMenuReveal && pendingMenuReveal.requestId === requestId && menuWindow && !menuWindow.isDestroyed()) {
-        const currentH = menuWindow.getBounds().height || 556;
+        const b = menuWindow.getBounds();
         pendingMenuReveal = null;
-        revealMenuAtMeasuredBounds(payload.screenX, payload.screenY, currentH);
+        revealMenuAtMeasuredBounds(payload.screenX, payload.screenY, 380, b.height || 580);
       }
     }, 160);
 
@@ -950,14 +993,14 @@ function registerIpcHandlers(): void {
     }
   });
 
-  ipcMain.on('menu:ready', (_e, data: { requestId: number; height: number }) => {
+  ipcMain.on('menu:ready', (_e, data: { requestId: number; width: number; height: number }) => {
     if (!pendingMenuReveal || pendingMenuReveal.requestId !== data.requestId) return;
     if (pendingMenuReveal.fallbackTimer) {
       clearTimeout(pendingMenuReveal.fallbackTimer);
     }
     const { screenX, screenY } = pendingMenuReveal;
     pendingMenuReveal = null;
-    revealMenuAtMeasuredBounds(screenX, screenY, data.height);
+    revealMenuAtMeasuredBounds(screenX, screenY, data.width, data.height);
   });
 
   ipcMain.on('menu:resize', (_e, height: number) => {

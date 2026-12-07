@@ -137,7 +137,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 264px 1fr;
+  grid-template-columns: 278px 1fr;
 }
 
 .studio-sidebar {

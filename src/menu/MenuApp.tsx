@@ -96,13 +96,15 @@ export const MenuApp: React.FC = () => {
   useLayoutEffect(() => {
     const el = shellRef.current;
     if (!el) return;
-    const h = el.getBoundingClientRect().height;
-    if (h <= 0) return;
+    const rect = el.getBoundingClientRect();
+    const w = Math.ceil(Math.max(el.scrollWidth, rect.width));
+    const h = Math.ceil(rect.height);
+    if (h <= 0 || w <= 0) return;
 
     const reqId = pendingRequestRef.current;
     if (reqId !== null) {
       pendingRequestRef.current = null;
-      window.globeAPI?.notifyMenuReady(reqId, h);
+      window.globeAPI?.notifyMenuReady(reqId, w, h);
     }
   }, [openKey, hoveredTileId]);
 
