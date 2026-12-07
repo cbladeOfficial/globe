@@ -85,7 +85,25 @@ Each tile supports four launch kinds (**Application / Shortcut**, **Shell Comman
 3. **Stock Library (Offline)**: Instant search across bundled uniform-stroke Lucide vector icons.
 4. **Online Stock Search**: Searches Iconify's stock catalog and caches the selected SVG markup inside `globe-config.json` for offline availability.
 
-Tile backgrounds can be randomized from the 9-color **Reference Vibrant** or **Dark Satin** palettes, selected from dark architectural neutrals, or picked individually.
+Tile backgrounds can be randomized from the 9-color **Reference Vibrant** or **Dark Satin** palettes, selected from dark architectural neutrals, or picked individually. You can also filter the shortcut list by label, path, or launch kind, and duplicate any existing tile in one click.
+
+---
+
+## Sphere Surface & Quality-of-Life Controls
+
+In **Globe Studio > Surface**, you can customize the empty non-shortcut tiles and sphere casing:
+
+- **Empty Tile Color & Core Color**: Pick any custom hex color or 9 dark architectural swatches for unused structural tiles, plus a matching or contrasting inner sphere core and seam base (`#0C0E13` by default).
+- **Empty Tile Texture**: Choose from **Matte**, **Subtle Grid**, **Brushed Metal**, **Carbon Weave**, **Perforated Dots**, or **Micro Circuit** generated on the 3D surface.
+- **Material Finish & Seam Gap**: Switch surface reflectivity between **Matte**, **Satin**, **Gloss**, and **Metallic**, and adjust tile seam spacing (`0.02` to `0.18`).
+- **Quick Surface Presets**: Apply curated surface looks (**Obsidian Satin**, **Carbon Stealth**, **Brushed Alloy**, **Precision Grid**, **Perforated Pine**) in one click.
+
+Additional quality-of-life controls live in **Globe Studio > Desktop** and the right-click context menu:
+
+- **Lock Desktop Position**: Prevent accidental dragging (`Alt + Left Drag` or `Right-Drag`) when positioned where you want it.
+- **Double-Click to Launch Tiles**: Require a double-click before launching so single clicks never trigger apps by mistake.
+- **Mouse Wheel to Spin**: Scroll over the sphere to spin horizontally, or hold `Shift + Wheel` to tilt vertically.
+- **Backup & Restore**: Export your complete shortcuts, lighting, surface, and desktop preferences to a portable `.json` file, or import an existing backup anytime.
 
 ---
 

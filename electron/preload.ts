@@ -46,6 +46,8 @@ export interface GlobeAPI {
 
   toggleAutoStart: (enabled: boolean) => Promise<GlobeConfig>;
   toggleAutoUpdate: (enabled: boolean) => Promise<GlobeConfig>;
+  exportConfigBackup: () => Promise<{ ok: boolean; path?: string; error?: string }>;
+  importConfigBackup: () => Promise<{ ok: boolean; config?: GlobeConfig; error?: string }>;
   getUpdateStatus: () => Promise<OtaUpdateStatus>;
   checkForUpdates: () => Promise<OtaUpdateStatus>;
   installUpdateNow: () => void;
@@ -130,6 +132,8 @@ const api: GlobeAPI = {
 
   toggleAutoStart: (enabled) => ipcRenderer.invoke('globe:toggle-autostart', enabled),
   toggleAutoUpdate: (enabled) => ipcRenderer.invoke('globe:toggle-autoupdate', enabled),
+  exportConfigBackup: () => ipcRenderer.invoke('globe:export-config'),
+  importConfigBackup: () => ipcRenderer.invoke('globe:import-config'),
   getUpdateStatus: () => ipcRenderer.invoke('globe:get-update-status'),
   checkForUpdates: () => ipcRenderer.invoke('globe:check-updates'),
   installUpdateNow: () => ipcRenderer.send('globe:install-update'),

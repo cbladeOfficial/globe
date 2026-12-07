@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { getContrastTextColor } from '../shared/palette';
 import { buildStockSvg } from '../shared/stockIcons';
-import type { TileItem } from '../shared/types';
+import type { SphereAppearance, TileItem } from '../shared/types';
 
 function drawRoundedSquare(
   ctx: CanvasRenderingContext2D,
@@ -37,14 +37,16 @@ function paintBaseSurface(
   ctx: CanvasRenderingContext2D,
   size: number,
   baseColor: string,
-  isStructural: boolean
+  isStructural: boolean,
+  appearance?: SphereAppearance
 ): void {
   ctx.clearRect(0, 0, size, size);
 
   const grad = ctx.createLinearGradient(0, 0, 0, size);
   if (isStructural) {
-    grad.addColorStop(0, '#181B22');
-    grad.addColorStop(1, '#101217');
+    const col = appearance?.emptyTileColor || '#161920';
+    grad.addColorStop(0, shadeHex(col, 6));
+    grad.addColorStop(1, shadeHex(col, -8));
   } else {
     grad.addColorStop(0, shadeHex(baseColor, 6));
     grad.addColorStop(1, shadeHex(baseColor, -14));
@@ -53,18 +55,95 @@ function paintBaseSurface(
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  // Crisp subtle inner edge highlight
-  ctx.strokeStyle = isStructural ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.20)';
-  ctx.lineWidth = 4;
-  drawRoundedSquare(ctx, 8, 8, size - 16, size - 16, 28);
-  ctx.stroke();
-
   if (isStructural) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, 5, 0, Math.PI * 2);
-    ctx.fill();
+    const tex = appearance?.emptyTileTexture || 'matte';
+    if (tex === 'grid') {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1.5;
+      const step = size / 4;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * step, 10);
+        ctx.lineTo(i * step, size - 10);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(10, i * step);
+        ctx.lineTo(size - 10, i * step);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(size / 2 - 14, size / 2);
+      ctx.lineTo(size / 2 + 14, size / 2);
+      ctx.moveTo(size / 2, size / 2 - 14);
+      ctx.lineTo(size / 2, size / 2 + 14);
+      ctx.stroke();
+    } else if (tex === 'brushed') {
+      for (let y = 4; y < size - 4; y += 3) {
+        const alpha = ((y * 17) % 9) * 0.008 + 0.02;
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+        ctx.fillRect(6, y, size - 12, 1);
+      }
+    } else if (tex === 'carbon') {
+      const cell = 14;
+      for (let y = 0; y < size; y += cell) {
+        for (let x = 0; x < size; x += cell) {
+          const even = ((x / cell + y / cell) | 0) % 2 === 0;
+          ctx.fillStyle = even ? 'rgba(255, 255, 255, 0.065)' : 'rgba(0, 0, 0, 0.18)';
+          ctx.fillRect(x, y, cell, cell / 2);
+          ctx.fillStyle = even ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.04)';
+          ctx.fillRect(x, y + cell / 2, cell, cell / 2);
+        }
+      }
+    } else if (tex === 'dots') {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+      const margin = 24;
+      const count = 6;
+      const step = (size - margin * 2) / (count - 1);
+      for (let r = 0; r < count; r++) {
+        for (let c = 0; c < count; c++) {
+          ctx.beginPath();
+          ctx.arc(margin + c * step, margin + r * step, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    } else if (tex === 'circuit') {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.10)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(24, size * 0.3);
+      ctx.lineTo(size * 0.42, size * 0.3);
+      ctx.lineTo(size * 0.56, size * 0.5);
+      ctx.lineTo(size - 24, size * 0.5);
+      ctx.moveTo(size * 0.32, size - 24);
+      ctx.lineTo(size * 0.32, size * 0.65);
+      ctx.lineTo(size * 0.62, size * 0.65);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      for (const [nx, ny] of [
+        [24, size * 0.3],
+        [size - 24, size * 0.5],
+        [size * 0.32, size - 24],
+        [size * 0.62, size * 0.65],
+      ]) {
+        ctx.beginPath();
+        ctx.arc(nx, ny, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+
+  // Crisp subtle inner edge highlight
+  ctx.strokeStyle = isStructural ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.20)';
+  ctx.lineWidth = isStructural ? 3 : 4;
+  drawRoundedSquare(ctx, 8, 8, size - 16, size - 16, 22);
+  ctx.stroke();
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -126,17 +205,19 @@ function drawMonogram(
   });
 }
 
-export function createStructuralTileTexture(): THREE.CanvasTexture {
-  const size = 128;
+export function createStructuralTileTexture(appearance?: SphereAppearance): THREE.CanvasTexture {
+  const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  paintBaseSurface(ctx, size, '#15181E', true);
+  paintBaseSurface(ctx, size, appearance?.emptyTileColor || '#161920', true, appearance);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   return texture;
 }
 

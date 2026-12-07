@@ -43,6 +43,18 @@ export type LayoutMode = 'auto' | 'square' | 'brick';
 
 export type PaletteStyle = 'reference-vibrant' | 'dark-satin';
 
+export type EmptyTileTexture = 'matte' | 'grid' | 'brushed' | 'carbon' | 'dots' | 'circuit';
+
+export type EmptyTileFinish = 'matte' | 'satin' | 'gloss' | 'metallic';
+
+export interface SphereAppearance {
+  emptyTileColor: string;
+  emptyTileTexture: EmptyTileTexture;
+  emptyTileFinish: EmptyTileFinish;
+  coreColor: string;
+  tileGap: number;
+}
+
 export interface GlobeConfig {
   configVersion?: number;
   tiles: TileItem[];
@@ -51,10 +63,14 @@ export interface GlobeConfig {
   globeSize: number;
   alwaysOnTop: boolean;
   launchAtCenterOnStart: boolean;
+  lockPosition: boolean;
+  launchOnDoubleClick: boolean;
+  scrollToSpin: boolean;
   autoStart: boolean;
   autoUpdate: boolean;
   slideOutOnLaunch: boolean;
   slideDurationMs: number;
+  appearance: SphereAppearance;
   lighting: LightingConfig;
   windowPosition?: { x: number; y: number };
   idleSpinSpeed: number;

@@ -34,6 +34,10 @@ export function loadConfig(): GlobeConfig {
     const merged: GlobeConfig = {
       ...defaults,
       ...parsed,
+      appearance: {
+        ...defaults.appearance,
+        ...(parsed.appearance ?? {}),
+      },
       lighting: {
         ...defaults.lighting,
         ...(parsed.lighting ?? {}),

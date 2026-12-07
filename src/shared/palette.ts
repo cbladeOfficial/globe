@@ -1,4 +1,10 @@
-import type { GlobeConfig, LightingConfig, LightingPreset, TileItem } from './types';
+import type {
+  GlobeConfig,
+  LightingConfig,
+  LightingPreset,
+  SphereAppearance,
+  TileItem,
+} from './types';
 
 /**
  * Exact 9 chromatic tile swatches sampled from the user's reference grid,
@@ -17,12 +23,72 @@ export const REFERENCE_TILE_SWATCHES = [
 ] as const;
 
 export const DARK_NEUTRAL_SWATCHES = [
-  { name: 'Obsidian', hex: '#181A20' },
-  { name: 'Graphite', hex: '#222630' },
-  { name: 'Slate', hex: '#2B303C' },
-  { name: 'Basalt Bronze', hex: '#2B241E' },
-  { name: 'Deep Pine', hex: '#1B2A24' },
+  { name: 'Obsidian', hex: '#161920' },
+  { name: 'Charcoal', hex: '#1F2229' },
+  { name: 'Graphite', hex: '#262B36' },
+  { name: 'Deep Navy', hex: '#131B28' },
+  { name: 'Basalt Bronze', hex: '#26201B' },
+  { name: 'Deep Pine', hex: '#14221D' },
+  { name: 'Warm Umber', hex: '#2A1E1A' },
+  { name: 'Plum Slate', hex: '#211928' },
+  { name: 'Pure Black', hex: '#0D0E12' },
 ] as const;
+
+export const SPHERE_APPEARANCE_PRESETS: Array<{
+  name: string;
+  appearance: SphereAppearance;
+}> = [
+  {
+    name: 'Obsidian Satin',
+    appearance: {
+      emptyTileColor: '#161920',
+      emptyTileTexture: 'matte',
+      emptyTileFinish: 'satin',
+      coreColor: '#0C0E13',
+      tileGap: 0.09,
+    },
+  },
+  {
+    name: 'Carbon Stealth',
+    appearance: {
+      emptyTileColor: '#1A1D24',
+      emptyTileTexture: 'carbon',
+      emptyTileFinish: 'matte',
+      coreColor: '#090B0E',
+      tileGap: 0.08,
+    },
+  },
+  {
+    name: 'Brushed Alloy',
+    appearance: {
+      emptyTileColor: '#282D38',
+      emptyTileTexture: 'brushed',
+      emptyTileFinish: 'metallic',
+      coreColor: '#101319',
+      tileGap: 0.09,
+    },
+  },
+  {
+    name: 'Precision Grid',
+    appearance: {
+      emptyTileColor: '#131B28',
+      emptyTileTexture: 'grid',
+      emptyTileFinish: 'gloss',
+      coreColor: '#0A0E16',
+      tileGap: 0.1,
+    },
+  },
+  {
+    name: 'Perforated Pine',
+    appearance: {
+      emptyTileColor: '#14221D',
+      emptyTileTexture: 'dots',
+      emptyTileFinish: 'satin',
+      coreColor: '#0A110E',
+      tileGap: 0.09,
+    },
+  },
+];
 
 export const LIGHTING_PRESETS: Record<
   Exclude<LightingPreset, 'custom'>,
@@ -123,10 +189,20 @@ export function createDefaultConfig(): GlobeConfig {
     globeSize: 272,
     alwaysOnTop: false,
     launchAtCenterOnStart: true,
+    lockPosition: false,
+    launchOnDoubleClick: false,
+    scrollToSpin: true,
     autoStart: false,
     autoUpdate: true,
     slideOutOnLaunch: true,
     slideDurationMs: 460,
+    appearance: {
+      emptyTileColor: '#161920',
+      emptyTileTexture: 'matte',
+      emptyTileFinish: 'satin',
+      coreColor: '#0C0E13',
+      tileGap: 0.09,
+    },
     lighting: {
       preset: 'studio-top-side',
       ...LIGHTING_PRESETS['studio-top-side'],

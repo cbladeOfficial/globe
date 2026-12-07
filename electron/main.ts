@@ -860,6 +860,58 @@ function registerIpcHandlers(): void {
     return currentConfig;
   });
 
+  ipcMain.handle('globe:export-config', async () => {
+    const parent = studioWindow && !studioWindow.isDestroyed() ? studioWindow : undefined;
+    const res = await dialog.showSaveDialog(parent as BrowserWindow, {
+      title: 'Export Globe Configuration Backup',
+      defaultPath: 'globe-backup.json',
+      filters: [{ name: 'JSON Backup', extensions: ['json'] }],
+    });
+    if (res.canceled || !res.filePath) return { ok: false };
+    try {
+      fs.writeFileSync(res.filePath, JSON.stringify(currentConfig, null, 2), 'utf-8');
+      return { ok: true, path: res.filePath };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
+  ipcMain.handle('globe:import-config', async () => {
+    const parent = studioWindow && !studioWindow.isDestroyed() ? studioWindow : undefined;
+    const res = await dialog.showOpenDialog(parent as BrowserWindow, {
+      title: 'Import Globe Configuration Backup',
+      properties: ['openFile'],
+      filters: [{ name: 'JSON Backup', extensions: ['json'] }],
+    });
+    if (res.canceled || res.filePaths.length === 0) return { ok: false };
+    try {
+      const raw = fs.readFileSync(res.filePaths[0], 'utf-8');
+      const parsed = JSON.parse(raw) as Partial<GlobeConfig>;
+      if (!Array.isArray(parsed.tiles)) {
+        return { ok: false, error: 'Invalid backup file: missing tiles array.' };
+      }
+      const next: GlobeConfig = {
+        ...currentConfig,
+        ...parsed,
+        appearance: {
+          ...currentConfig.appearance,
+          ...(parsed.appearance ?? {}),
+        },
+        lighting: {
+          ...currentConfig.lighting,
+          ...(parsed.lighting ?? {}),
+        },
+        tiles: parsed.tiles,
+      };
+      currentConfig = saveConfig(next);
+      broadcastConfig(currentConfig);
+      updateTrayMenu();
+      return { ok: true, config: currentConfig };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+
   ipcMain.handle('globe:get-update-status', () => getOtaUpdateStatus());
 
   ipcMain.handle('globe:check-updates', () => checkForUpdatesNow());

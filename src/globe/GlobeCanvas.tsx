@@ -219,10 +219,10 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const globeGroup = new THREE.Group();
     scene.add(globeGroup);
 
-    // Dark obsidian recessed sphere core
+    // Dark recessed sphere core
     const coreGeo = new THREE.SphereGeometry(0.958, 32, 24);
     const coreMat = new THREE.MeshStandardMaterial({
-      color: '#0c0e13',
+      color: configRef.current.appearance?.coreColor || '#0C0E13',
       roughness: 0.72,
       metalness: 0.2,
     });
@@ -249,12 +249,32 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     const tileMeta = new Map<THREE.Object3D, TileItem | null>();
     let tileMeshes: THREE.Mesh[] = [];
     let uniqueGeos = new Set<THREE.BufferGeometry>();
-    const structuralTexture = createStructuralTileTexture();
+    let structuralTexture = createStructuralTileTexture(configRef.current.appearance);
     const sharedStructuralMat = new THREE.MeshStandardMaterial({
       map: structuralTexture,
-      roughness: 0.68,
+      roughness: 0.56,
       metalness: 0.22,
     });
+
+    const applyAppearanceToMaterials = (cfg: GlobeConfig) => {
+      const app = cfg.appearance;
+      coreMat.color.set(app?.coreColor || '#0C0E13');
+      const finish = app?.emptyTileFinish || 'satin';
+      if (finish === 'matte') {
+        sharedStructuralMat.roughness = 0.88;
+        sharedStructuralMat.metalness = 0.08;
+      } else if (finish === 'gloss') {
+        sharedStructuralMat.roughness = 0.20;
+        sharedStructuralMat.metalness = 0.14;
+      } else if (finish === 'metallic') {
+        sharedStructuralMat.roughness = 0.34;
+        sharedStructuralMat.metalness = 0.72;
+      } else {
+        sharedStructuralMat.roughness = 0.56;
+        sharedStructuralMat.metalness = 0.22;
+      }
+      sharedStructuralMat.needsUpdate = true;
+    };
 
     const rebuildTiles = (cfg: GlobeConfig) => {
       for (const mesh of tileMeshes) {
@@ -272,7 +292,17 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       tileMeshes = [];
       tileMeta.clear();
 
-      const layout = computeGlobeLayout(cfg.tiles, cfg.layoutMode);
+      const nextStructural = createStructuralTileTexture(cfg.appearance);
+      structuralTexture.dispose();
+      structuralTexture = nextStructural;
+      sharedStructuralMat.map = structuralTexture;
+      applyAppearanceToMaterials(cfg);
+
+      const layout = computeGlobeLayout(
+        cfg.tiles,
+        cfg.layoutMode,
+        cfg.appearance?.tileGap ?? 0.09
+      );
       const geoCache = new Map<string, THREE.BufferGeometry>();
 
       for (const slot of layout.slots) {
@@ -445,7 +475,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
           state.spinVelocity.y = dx * sensitivity * 0.85;
           return;
         }
-        if (!isWindowDragging && rightMovedDist >= 4) {
+        if (!isWindowDragging && rightMovedDist >= 4 && !configRef.current.lockPosition) {
           isWindowDragging = true;
           window.globeAPI?.startWindowDrag();
         }
@@ -478,7 +508,7 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
         if (renderer.domElement.hasPointerCapture(e.pointerId)) {
           renderer.domElement.releasePointerCapture(e.pointerId);
         }
-        if (leftMovedDist < 5 && pressedTile) {
+        if (leftMovedDist < 5 && pressedTile && !configRef.current.launchOnDoubleClick) {
           if (state.hoveredMesh) {
             state.hoveredMesh.scale.setScalar(0.95);
           }
@@ -516,8 +546,32 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
       }
     };
 
+    const onDoubleClick = (e: MouseEvent) => {
+      if (!configRef.current.launchOnDoubleClick) return;
+      const hit = getRayHit(e.clientX, e.clientY);
+      const tile = hit ? tileMeta.get(hit) ?? null : null;
+      if (tile && hit) {
+        hit.scale.setScalar(0.95);
+        callbacksRef.current.onLaunchTile(tile);
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (configRef.current.scrollToSpin === false) return;
+      e.preventDefault();
+      state.resettingRotation = false;
+      const delta = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) * 0.00075;
+      if (e.shiftKey) {
+        state.spinVelocity.x += delta;
+      } else {
+        state.spinVelocity.y += delta;
+      }
+    };
+
     const dom = renderer.domElement;
     dom.addEventListener('pointerdown', onPointerDown);
+    dom.addEventListener('dblclick', onDoubleClick);
+    dom.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     dom.addEventListener('contextmenu', onContextMenu);
@@ -618,6 +672,8 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       dom.removeEventListener('pointerdown', onPointerDown);
+      dom.removeEventListener('dblclick', onDoubleClick);
+      dom.removeEventListener('wheel', onWheel);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('contextmenu', onContextMenu);
@@ -657,7 +713,11 @@ export const GlobeCanvas: React.FC<GlobeCanvasProps> = ({
     state.targetLighting = config.lighting;
   }, [config.lighting]);
 
-  const tilesKey = JSON.stringify({ tiles: config.tiles, layoutMode: config.layoutMode });
+  const tilesKey = JSON.stringify({
+    tiles: config.tiles,
+    layoutMode: config.layoutMode,
+    appearance: config.appearance,
+  });
   useEffect(() => {
     const state = sceneStateRef.current;
     if (!state) return;

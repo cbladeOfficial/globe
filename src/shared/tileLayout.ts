@@ -123,7 +123,8 @@ function distributeRows(count: number, mode: 'square' | 'brick', maxCols: number
  */
 export function computeGlobeLayout(
   tiles: TileItem[],
-  layoutMode: LayoutMode
+  layoutMode: LayoutMode,
+  tileGap = 0.09
 ): ComputedGlobeLayout {
   const { sphereTiles, overflowTiles } = partitionSphereAndOverflowTiles(tiles);
   const count = sphereTiles.length;
@@ -166,7 +167,8 @@ export function computeGlobeLayout(
   }
 
   const slots: SphericalTileSlot[] = [];
-  const gapFactor = 0.91;
+  const clampedGap = Math.max(0.02, Math.min(0.18, tileGap));
+  const gapFactor = 1 - clampedGap;
 
   for (let ring = 0; ring < totalRings; ring++) {
     const phiCenter = maxLat - (ring + 0.5) * phiStep;

@@ -7,6 +7,7 @@ import {
   EyeOff,
   Grid2x2,
   Layers,
+  Lock,
   MoveHorizontal,
   Palette,
   Pencil,
@@ -301,6 +302,16 @@ export const MenuApp: React.FC = () => {
         <Pin size={14} strokeWidth={1.75} className="lucide-icon" />
         <span className="mac-item-label">Float Above Windows</span>
         {config.alwaysOnTop && <Check size={13} strokeWidth={2} className="mac-check" />}
+      </button>
+
+      <button
+        type="button"
+        className="mac-menu-item"
+        onClick={() => updateConfig({ ...config, lockPosition: !config.lockPosition })}
+      >
+        <Lock size={14} strokeWidth={1.75} className="lucide-icon" />
+        <span className="mac-item-label">Lock Desktop Position</span>
+        {config.lockPosition && <Check size={13} strokeWidth={2} className="mac-check" />}
       </button>
 
       <button

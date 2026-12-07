@@ -6,6 +6,7 @@ import {
   Check,
   Command,
   Compass,
+  Copy,
   Crosshair,
   Download,
   FolderOpen,
@@ -40,6 +41,7 @@ import {
   pickRandomReferenceColor,
   randomizeTilesFromReference,
   REFERENCE_TILE_SWATCHES,
+  SPHERE_APPEARANCE_PRESETS,
 } from '../shared/palette';
 import {
   buildStockSvg,
@@ -50,6 +52,8 @@ import {
 } from '../shared/stockIcons';
 import { computeGlobeLayout, MAX_SPHERE_TILES } from '../shared/tileLayout';
 import type {
+  EmptyTileFinish,
+  EmptyTileTexture,
   GlobeConfig,
   LayoutMode,
   LightingPreset,
@@ -65,7 +69,7 @@ declare global {
   }
 }
 
-type StudioTab = 'tiles' | 'lighting' | 'desktop';
+type StudioTab = 'tiles' | 'surface' | 'lighting' | 'desktop';
 
 function createBlankTile(index: number, paletteStyle: GlobeConfig['paletteStyle']): TileItem {
   return {
@@ -205,6 +209,19 @@ export const StudioApp: React.FC = () => {
     persistConfig(next);
     setSelectedTileId(fresh.id);
     setActiveTab('tiles');
+  };
+
+  const handleDuplicateTile = (tile: TileItem) => {
+    const copy: TileItem = {
+      ...tile,
+      id: `tile-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      label: `${tile.label} Copy`,
+    };
+    const idx = config.tiles.findIndex((t) => t.id === tile.id);
+    const nextTiles = [...config.tiles];
+    nextTiles.splice(idx >= 0 ? idx + 1 : nextTiles.length, 0, copy);
+    persistConfig({ ...config, tiles: nextTiles });
+    setSelectedTileId(copy.id);
   };
 
   const handleDeleteTile = (id: string) => {
@@ -399,6 +416,14 @@ export const StudioApp: React.FC = () => {
           >
             <Grid2x2 size={14} strokeWidth={1.75} className="lucide-icon" />
             <span>Tiles</span>
+          </button>
+          <button
+            type="button"
+            className={`studio-tab-btn ${activeTab === 'surface' ? 'is-active' : ''}`}
+            onClick={() => setActiveTab('surface')}
+          >
+            <Palette size={14} strokeWidth={1.75} className="lucide-icon" />
+            <span>Surface</span>
           </button>
           <button
             type="button"
@@ -617,6 +642,14 @@ export const StudioApp: React.FC = () => {
                           onClick={() => handleMoveTile(selectedTile.id, 1)}
                         >
                           <ArrowDown size={14} strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          className="icon-btn"
+                          title="Duplicate tile"
+                          onClick={() => handleDuplicateTile(selectedTile)}
+                        >
+                          <Copy size={14} strokeWidth={1.75} />
                         </button>
                         <button
                           type="button"
@@ -1067,6 +1100,222 @@ export const StudioApp: React.FC = () => {
         </div>
       )}
 
+      {activeTab === 'surface' && (
+        <div className="studio-single-scroll">
+          <div className="studio-grid-two">
+            <section className="panel-card">
+              <div className="panel-heading">
+                <Palette size={15} strokeWidth={1.75} className="lucide-icon" />
+                <span>Empty Tile Color & Core</span>
+              </div>
+              <p className="pane-desc">
+                Customize the color of empty dark tiles around the sphere and the recessed core
+                between tiles.
+              </p>
+
+              <div className="swatch-group">
+                <div className="panel-heading-split">
+                  <span className="swatch-group-label">Empty Tile Color</span>
+                  <input
+                    type="color"
+                    aria-label="Empty tile color"
+                    value={config.appearance?.emptyTileColor || '#161920'}
+                    onChange={(e) =>
+                      persistConfig({
+                        ...config,
+                        appearance: { ...config.appearance, emptyTileColor: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="swatch-row">
+                  {DARK_NEUTRAL_SWATCHES.map((s) => {
+                    const active =
+                      (config.appearance?.emptyTileColor || '#161920').toLowerCase() ===
+                      s.hex.toLowerCase();
+                    return (
+                      <button
+                        key={`empty-${s.name}`}
+                        type="button"
+                        title={s.name}
+                        className={`swatch-btn ${active ? 'is-active' : ''}`}
+                        style={{ backgroundColor: s.hex }}
+                        onClick={() =>
+                          persistConfig({
+                            ...config,
+                            appearance: { ...config.appearance, emptyTileColor: s.hex },
+                          })
+                        }
+                      >
+                        {active && <Check size={12} strokeWidth={2.5} color="#F4F4F6" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="swatch-group" style={{ marginTop: 6 }}>
+                <div className="panel-heading-split">
+                  <span className="swatch-group-label">Inner Core & Seam Color</span>
+                  <input
+                    type="color"
+                    aria-label="Inner core color"
+                    value={config.appearance?.coreColor || '#0C0E13'}
+                    onChange={(e) =>
+                      persistConfig({
+                        ...config,
+                        appearance: { ...config.appearance, coreColor: e.target.value },
+                      })
+                    }
+                  />
+                </div>
+                <div className="swatch-row">
+                  {['#090A0D', '#0C0E13', '#13161E', '#181412', '#0B1410', '#16121C'].map((hex) => {
+                    const active =
+                      (config.appearance?.coreColor || '#0C0E13').toLowerCase() ===
+                      hex.toLowerCase();
+                    return (
+                      <button
+                        key={`core-${hex}`}
+                        type="button"
+                        title={hex}
+                        className={`swatch-btn ${active ? 'is-active' : ''}`}
+                        style={{ backgroundColor: hex }}
+                        onClick={() =>
+                          persistConfig({
+                            ...config,
+                            appearance: { ...config.appearance, coreColor: hex },
+                          })
+                        }
+                      >
+                        {active && <Check size={12} strokeWidth={2.5} color="#F4F4F6" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <label className="slider-row" style={{ marginTop: 8 }}>
+                <span className="slider-head">
+                  <span>Tile Seam Gap</span>
+                  <span className="mono-val">
+                    {Math.round((config.appearance?.tileGap ?? 0.09) * 100)}%
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={0.02}
+                  max={0.18}
+                  step={0.01}
+                  value={config.appearance?.tileGap ?? 0.09}
+                  onChange={(e) =>
+                    persistConfig({
+                      ...config,
+                      appearance: { ...config.appearance, tileGap: Number(e.target.value) },
+                    })
+                  }
+                />
+              </label>
+            </section>
+
+            <section className="panel-card">
+              <div className="panel-heading">
+                <Layers size={15} strokeWidth={1.75} className="lucide-icon" />
+                <span>Empty Tile Texture & Finish</span>
+              </div>
+
+              <div className="field-row">
+                <span className="field-label">Surface Texture</span>
+                <div className="kind-selector">
+                  {(
+                    [
+                      { id: 'matte', label: 'Smooth Dot' },
+                      { id: 'grid', label: 'Grid' },
+                      { id: 'brushed', label: 'Brushed Metal' },
+                      { id: 'carbon', label: 'Carbon Weave' },
+                      { id: 'dots', label: 'Perforated Dots' },
+                      { id: 'circuit', label: 'Circuit Lines' },
+                    ] as Array<{ id: EmptyTileTexture; label: string }>
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`kind-pill ${(config.appearance?.emptyTileTexture || 'matte') === t.id ? 'is-active' : ''}`}
+                      onClick={() =>
+                        persistConfig({
+                          ...config,
+                          appearance: { ...config.appearance, emptyTileTexture: t.id },
+                        })
+                      }
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="field-row">
+                <span className="field-label">Material Finish</span>
+                <div className="kind-selector">
+                  {(
+                    [
+                      { id: 'matte', label: 'Matte' },
+                      { id: 'satin', label: 'Satin' },
+                      { id: 'gloss', label: 'Gloss' },
+                      { id: 'metallic', label: 'Metallic' },
+                    ] as Array<{ id: EmptyTileFinish; label: string }>
+                  ).map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`kind-pill ${(config.appearance?.emptyTileFinish || 'satin') === f.id ? 'is-active' : ''}`}
+                      onClick={() =>
+                        persistConfig({
+                          ...config,
+                          appearance: { ...config.appearance, emptyTileFinish: f.id },
+                        })
+                      }
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="field-row" style={{ marginTop: 6 }}>
+                <span className="field-label">Quick Surface Presets</span>
+                <div className="preset-grid">
+                  {SPHERE_APPEARANCE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      className={`preset-card ${
+                        config.appearance?.emptyTileTexture === preset.appearance.emptyTileTexture &&
+                        config.appearance?.emptyTileColor.toLowerCase() ===
+                          preset.appearance.emptyTileColor.toLowerCase()
+                          ? 'is-active'
+                          : ''
+                      }`}
+                      onClick={() =>
+                        persistConfig({
+                          ...config,
+                          appearance: { ...preset.appearance },
+                        })
+                      }
+                    >
+                      <span className="preset-title">{preset.name}</span>
+                      <span className="preset-sub">
+                        {preset.appearance.emptyTileTexture} / {preset.appearance.emptyTileFinish}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      )}
+
       {activeTab === 'lighting' && (
         <div className="studio-single-scroll">
           <div className="studio-grid-two">
@@ -1369,6 +1618,55 @@ export const StudioApp: React.FC = () => {
                     checked={config.showTileLabelsOnHover}
                     onChange={(e) =>
                       persistConfig({ ...config, showTileLabelsOnHover: e.target.checked })
+                    }
+                  />
+                </label>
+
+                <label className="toggle-row">
+                  <div>
+                    <div className="toggle-title">Lock Desktop Position</div>
+                    <div className="toggle-sub">
+                      Prevent accidental right-click dragging from moving the globe.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.lockPosition)}
+                    onChange={(e) =>
+                      persistConfig({ ...config, lockPosition: e.target.checked })
+                    }
+                  />
+                </label>
+
+                <label className="toggle-row">
+                  <div>
+                    <div className="toggle-title">Double-Click to Launch Tiles</div>
+                    <div className="toggle-sub">
+                      Require a double-click on tiles so fast spinning never launches apps by
+                      accident.
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(config.launchOnDoubleClick)}
+                    onChange={(e) =>
+                      persistConfig({ ...config, launchOnDoubleClick: e.target.checked })
+                    }
+                  />
+                </label>
+
+                <label className="toggle-row">
+                  <div>
+                    <div className="toggle-title">Mouse Wheel to Spin</div>
+                    <div className="toggle-sub">
+                      Scroll over the globe to spin left/right (hold Shift to tilt up/down).
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={config.scrollToSpin !== false}
+                    onChange={(e) =>
+                      persistConfig({ ...config, scrollToSpin: e.target.checked })
                     }
                   />
                 </label>
@@ -1789,6 +2087,38 @@ export const StudioApp: React.FC = () => {
                 >
                   <Crosshair size={13} strokeWidth={1.75} />
                   <span>Center on Screen</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={async () => {
+                    const res = await window.globeAPI?.exportConfigBackup();
+                    if (res?.ok) {
+                      setShortcutFeedback({ ok: true, msg: 'Backup exported successfully.' });
+                      window.setTimeout(() => setShortcutFeedback(null), 3000);
+                    }
+                  }}
+                >
+                  <Download size={13} strokeWidth={1.75} />
+                  <span>Export Backup</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={async () => {
+                    const res = await window.globeAPI?.importConfigBackup();
+                    if (res?.ok && res.config) {
+                      setConfig(res.config);
+                      setShortcutFeedback({ ok: true, msg: 'Backup restored successfully.' });
+                      window.setTimeout(() => setShortcutFeedback(null), 3000);
+                    } else if (res?.error) {
+                      setShortcutFeedback({ ok: false, msg: res.error });
+                      window.setTimeout(() => setShortcutFeedback(null), 3000);
+                    }
+                  }}
+                >
+                  <Upload size={13} strokeWidth={1.75} />
+                  <span>Import Backup</span>
                 </button>
                 <button
                   type="button"

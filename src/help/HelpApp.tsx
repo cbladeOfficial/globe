@@ -89,16 +89,16 @@ export const HelpApp: React.FC = () => {
             </div>
             <div className="help-list">
               <div className="help-row">
-                <span className="help-key">Left Click + Drag</span>
-                <span className="help-desc">Spin the sphere freely in all 360-degree directions.</span>
+                <span className="help-key">Left Click + Drag / Mouse Wheel</span>
+                <span className="help-desc">Spin the sphere freely in any direction (Shift + Wheel tilts up/down).</span>
               </div>
               <div className="help-row">
-                <span className="help-key">Left Click Tile</span>
+                <span className="help-key">Left Click (or Double-Click) Tile</span>
                 <span className="help-desc">Launch the tile application, folder, URL, or command.</span>
               </div>
               <div className="help-row">
                 <span className="help-key">Right Click + Drag</span>
-                <span className="help-desc">Reposition the globe anywhere on your desktop.</span>
+                <span className="help-desc">Reposition the globe anywhere on your desktop (unless locked).</span>
               </div>
               <div className="help-row">
                 <span className="help-key">Alt + Right Click + Drag</span>
@@ -169,13 +169,14 @@ export const HelpApp: React.FC = () => {
           <section className="help-card">
             <div className="help-card-head">
               <Sun size={15} strokeWidth={1.75} className="lucide-icon" />
-              <h2>Lighting, Spin & Colors</h2>
+              <h2>Surface, Lighting, Spin & Colors</h2>
             </div>
             <p className="help-body">
-              Switch between Top + Side, Top Light, Left Side, Right Side, Both Sides, or adjust
-              angle, brightness, and tint in Studio. You can also control spin speed, reverse spin
-              direction, adjust the launch animation speed, customize tile colors, and pick icons
-              from files, text monograms, or online/offline stock libraries.
+              Customize empty sphere tiles under Globe Studio &gt; Surface with custom colors, 6
+              textures (Smooth Dot, Grid, Brushed Metal, Carbon Weave, Perforated Dots, Circuit),
+              4 finishes (Matte, Satin, Gloss, Metallic), inner core color, and seam gap. Adjust
+              lighting, spin speed/direction, launch speed, duplicate tiles, lock position, or
+              export/import backups anytime.
             </p>
           </section>
 
