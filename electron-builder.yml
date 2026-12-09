@@ -17,7 +17,7 @@ electronLanguages:
   - en-US
 publish:
   provider: github
-  owner: cbladeOfficial
+  owner: BladeWorks-Organization
   repo: globe
 win:
   icon: build/icon.ico

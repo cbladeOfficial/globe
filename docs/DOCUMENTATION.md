@@ -111,7 +111,7 @@ Additional quality-of-life controls live in **Globe Studio > Desktop** and the r
 
 - **Windows / macOS**: Uses Electron's `app.setLoginItemSettings` to register or remove desktop login startup.
 - **Linux**: Writes or removes `~/.config/autostart/globe-launcher.desktop`.
-- **Automatic OTA Updates**: Uses `electron-updater` against the GitHub Releases feed (`cbladeOfficial/globe`). Installed builds (`Globe-Setup` on Windows, `DMG`/`ZIP` on macOS, `AppImage` on Linux) check for updates quietly 6 seconds after startup and every 6 hours while running, downloading new releases in the background and applying them on restart. You can toggle **Automatic OTA Updates** on or off, trigger a manual **Check for Updates**, or click **Restart & Install** anytime in **Globe Studio > Desktop** or the system tray.
+- **Automatic OTA Updates**: Uses `electron-updater` against the GitHub Releases feed (`BladeWorks-Organization/globe`). Installed builds (`Globe-Setup` on Windows, `DMG`/`ZIP` on macOS, `AppImage` on Linux) check for updates quietly 6 seconds after startup and every 6 hours while running, downloading new releases in the background and applying them on restart. You can toggle **Automatic OTA Updates** on or off, trigger a manual **Check for Updates**, or click **Restart & Install** anytime in **Globe Studio > Desktop** or the system tray.
 - **System Tray**: Provides instant access to **Slide In Globe**, **Search Tiles & Commands**, **Reset Rotation**, **Open Globe Studio**, **Help & Shortcuts**, **Lighting Preset**, **Auto-Start**, **Automatic OTA Updates**, **Check for Updates**, and **Quit Globe**.
 
 ---

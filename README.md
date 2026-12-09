@@ -6,7 +6,7 @@
 
 Map applications, shortcuts, folders, URLs, and shell commands onto a rotatable 3D sphere with real-time directional lighting, square and brick tile geometry, a centered macOS-style search overlay, and a frosted dark-glass context menu.
 
-[Documentation](docs/DOCUMENTATION.md) | [Releases](https://github.com/cbladeOfficial/globe/releases) | [Build from Source](#building-setup-executables)
+[Documentation](docs/DOCUMENTATION.md) | [Releases](https://github.com/BladeWorks-Organization/globe/releases) | [Build from Source](#building-setup-executables)
 
 <br />
 
@@ -70,7 +70,7 @@ All global shortcuts can be customized under **Globe Studio > Desktop**.
 
 ## Installation
 
-Download the latest setup executable or portable binary for your operating system from the [GitHub Releases](https://github.com/cbladeOfficial/globe/releases) page:
+Download the latest setup executable or portable binary for your operating system from the [GitHub Releases](https://github.com/BladeWorks-Organization/globe/releases) page:
 
 | Platform | Artifact | Notes |
 | :--- | :--- | :--- |
@@ -83,7 +83,7 @@ Download the latest setup executable or portable binary for your operating syste
 ## Development
 
 ```bash
-git clone https://github.com/cbladeOfficial/globe.git
+git clone https://github.com/BladeWorks-Organization/globe.git
 cd globe
 npm install
 npm run dev
